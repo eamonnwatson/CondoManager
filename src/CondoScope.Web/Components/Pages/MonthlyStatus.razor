@@ -1,0 +1,58 @@
+@page "/monthly-status"
+
+<MudCard>
+    <MudCardHeader Class="primary-card">
+        <CardHeaderContent>
+            <MudText Typo="Typo.h4">Monthly Status</MudText>
+            <MudText Typo="Typo.body1">Payment status for each owner across the @DateTime.Today.Year calendar year.</MudText>
+        </CardHeaderContent>
+    </MudCardHeader>
+    <MudCardContent>
+
+        <div class="d-flex align-center mb-4" style="gap: 16px;">
+            <div class="d-flex align-center" style="gap: 6px;">
+                <span class="status-square status-paid"></span>
+                <MudText Typo="Typo.body2">Paid</MudText>
+            </div>
+            <div class="d-flex align-center" style="gap: 6px;">
+                <span class="status-square status-late"></span>
+                <MudText Typo="Typo.body2">Late</MudText>
+            </div>
+            <div class="d-flex align-center" style="gap: 6px;">
+                <span class="status-square status-not-paid"></span>
+                <MudText Typo="Typo.body2">Not Paid</MudText>
+            </div>
+        </div>
+
+        <MudSimpleTable Elevation="0" Class="primary-table" Dense="true">
+            <thead>
+                <tr>
+                    <th>Unit</th>
+                    <th>Owner</th>
+                    @foreach (var monthName in MonthNames)
+                    {
+                        <th class="text-right">@monthName</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var owner in ownerStatuses)
+                {
+                    <tr>
+                        <td>@owner.UnitNumber</td>
+                        <td>@owner.OwnerName</td>
+                        @foreach (var status in owner.MonthStatuses)
+                        {
+                            <td class="text-right">
+                                <MudTooltip Text="@GetStatusTitle(status)">
+                                    <span class="@GetStatusCssClass(status)"></span>
+                                </MudTooltip>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+
+    </MudCardContent>
+</MudCard>

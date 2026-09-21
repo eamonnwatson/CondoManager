@@ -94,3 +94,26 @@ h1:focus {
 .no-padding-table table * tr th {
     padding: 1px !important;
 }
+
+.status-square {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+}
+
+.status-paid {
+    background-color: #22c55e;
+}
+
+.status-late {
+    background-color: #f59e0b;
+}
+
+.status-not-paid {
+    background-color: #ef4444;
+}
+
+.status-none {
+    background-color: transparent;
+}
