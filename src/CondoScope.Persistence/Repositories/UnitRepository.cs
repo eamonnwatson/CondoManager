@@ -15,6 +15,13 @@ internal class UnitRepository(AppDbContext dbContext) : BaseRepository, IUnitsRe
             return unit;
         });
 
+    public Task<Result<Unit>> UpdateAsync(Unit unit, CancellationToken token) =>
+        ExecuteAsync(async () =>
+        {
+            await dbContext.SaveChangesAsync(token);
+            return unit;
+        });
+
     public Task<Result<IReadOnlyList<Unit>>> GetAllWithCurrentOwnerAsync(CancellationToken token) =>
         ExecuteAsync(async () => (IReadOnlyList<Unit>)await dbContext.Units
             .Include(u => u.UnitOwners.Where(uo => uo.EffectiveTo == null))

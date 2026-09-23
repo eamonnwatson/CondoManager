@@ -20,9 +20,9 @@ public class Unit : BaseAuditableEntity
         IsActive = isActive;
     }
 
-    public string UnitNumber { get; set; }
-    public string Address { get; set; }
-    public bool IsActive { get; set; }
+    public string UnitNumber { get; private set; }
+    public string Address { get; private set; }
+    public bool IsActive { get; private set; }
 
     private readonly List<UnitOwner> unitOwners = [];
     public IReadOnlyCollection<UnitOwner> UnitOwners => unitOwners.AsReadOnly();
@@ -37,6 +37,21 @@ public class Unit : BaseAuditableEntity
     public static Result<Unit> Create(string unitNumber, string address, bool isActive, string createdBy)
     {
         return new Unit(unitNumber, address, isActive, DateTime.UtcNow, createdBy);
+    }
+
+    public void UpdateDetails(string unitNumber, string address, string modifiedBy)
+    {
+        UnitNumber = unitNumber;
+        Address = address;
+        LastModifiedAtUtc = DateTime.UtcNow;
+        LastModifiedBy = modifiedBy;
+    }
+
+    public void Deactivate(string modifiedBy)
+    {
+        IsActive = false;
+        LastModifiedAtUtc = DateTime.UtcNow;
+        LastModifiedBy = modifiedBy;
     }
 
     public Result AssignOwner(Owner owner, DateOnly effectiveDate, string assignedBy)
