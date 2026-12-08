@@ -5,7 +5,7 @@
     <DataAnnotationsValidator />
     <MudDialog>
         <TitleContent>
-            <MudText Typo="Typo.h6">Add Fee Charge</MudText>
+            <MudText Typo="Typo.h6">@(IsEditMode ? "Edit Fee Charge" : "Add Fee Charge")</MudText>
         </TitleContent>
         <DialogContent>
 
@@ -73,7 +73,7 @@
 
         </DialogContent>
         <DialogActions>
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">Add</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@(IsEditMode ? "Save" : "Add")</MudButton>
             <MudButton Variant="Variant.Text" Color="Color.Secondary" OnClick="Cancel">Cancel</MudButton>
         </DialogActions>
     </MudDialog>
@@ -86,6 +86,10 @@
     private AddFeeChargeFormModel newFeeCharge = new AddFeeChargeFormModel();
 
     [Parameter] public IEnumerable<UnitDto> Units { get; set; } = [];
+    [Parameter] public bool IsEditMode { get; set; }
+    [Parameter] public AddFeeChargeFormModel Model { get; set; } = new();
+
+    protected override void OnParametersSet() => newFeeCharge = Model;
 
     private void CreateFeeCharge()
     {

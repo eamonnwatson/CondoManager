@@ -21,6 +21,12 @@
                 <PropertyColumn Property="x => GetCategory(x.Category)" Title="Category" />
                 <PropertyColumn Property="x => GetAppliesToString(x)" Title="Applies To" />
                 <PropertyColumn Property="x => x.Amount" Title="Amount" Format="C2" CellClass="text-right" />
+                <TemplateColumn Title="Actions" Sortable="false">
+                    <CellTemplate>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => OpenEditDialog(context.Item))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteFeeCharge(context.Item))" />
+                    </CellTemplate>
+                </TemplateColumn>
             </Columns>
             <PagerContent>
                 <MudDataGridPager />

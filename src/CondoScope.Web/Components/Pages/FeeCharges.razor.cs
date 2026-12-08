@@ -1,5 +1,6 @@
 using CondoScope.Application.Common.Mapping;
 using CondoScope.Application.FeeCharges;
+using CondoScope.Application.FeeCharges.Commands;
 using CondoScope.Application.FeeCharges.Commands.CreateFeeCharge;
 using CondoScope.Application.FeeCharges.Queries.GetFeeCharges;
 using CondoScope.Application.Owners.Commands.CreateOwner;
@@ -82,6 +83,61 @@ public partial class FeeCharges
 
         feeCharges.Add(addResult.Value);
 
+    }
+
+    private async Task OpenEditDialog(FeeChargeDto feeCharge)
+    {
+        var units = await Mediator.Send(new GetUnitsQuery());
+        if (units.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        var parameters = new DialogParameters<AddFeeChargeDialog>()
+        {
+            { nameof(AddFeeChargeDialog.IsEditMode), true },
+            { nameof(AddFeeChargeDialog.Model), new AddFeeChargeFormModel
+                {
+                    DueDate = feeCharge.DueDate.ToDateTime(TimeOnly.MinValue),
+                    Description = feeCharge.Description,
+                    Amount = feeCharge.Amount,
+                    Category = (int)feeCharge.Category,
+                    Scope = (int)feeCharge.Scope,
+                    UnitId = feeCharge.Scope == ChargeScope.SpecificUnit ? feeCharge.Units.FirstOrDefault()?.UnitId : null
+                } },
+            { nameof(AddFeeChargeDialog.Units), units.Value.ToList() }
+        };
+
+        var dialog = await DialogService.ShowAsync<AddFeeChargeDialog>(parameters, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small });
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not AddFeeChargeFormModel editedFeeCharge)
+            return;
+
+        var updateResult = await Mediator.Send(new UpdateFeeChargeCommand(
+            feeCharge.Id,
+            DateOnly.FromDateTime(editedFeeCharge.DueDate ?? DateTime.Today),
+            editedFeeCharge.Description,
+            editedFeeCharge.Amount,
+            (ChargeCategory)editedFeeCharge.Category,
+            (ChargeScope)editedFeeCharge.Scope,
+            editedFeeCharge.UnitId ?? string.Empty));
+        if (updateResult.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        var index = feeCharges.FindIndex(f => f.Id == feeCharge.Id);
+        if (index >= 0)
+            feeCharges[index] = updateResult.Value;
+    }
+
+    private async Task DeleteFeeCharge(FeeChargeDto feeCharge)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync("Confirm Delete", $"Are you sure you want to delete {feeCharge.Description}?", yesText: "Delete", cancelText: "Cancel");
+        if (confirmed != true)
+            return;
+
+        var deleteResult = await Mediator.Send(new DeleteFeeChargeCommand(feeCharge.Id));
+        if (deleteResult.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        feeCharges.RemoveAll(f => f.Id == feeCharge.Id);
     }
 
     private string GetCategory(ChargeCategory category) =>

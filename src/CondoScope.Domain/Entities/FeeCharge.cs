@@ -52,4 +52,24 @@ public class FeeCharge : BaseAuditableEntity
 
         return feeCharge;
     }
+
+    public void UpdateDetails(decimal amount, DateOnly dueDate, string description, ChargeCategory category, ChargeScope scope,
+        Unit? unit, string modifiedBy, IReadOnlyCollection<Unit>? allUnits = null)
+    {
+        DueDate = dueDate;
+        Description = description;
+        Category = category;
+        Scope = scope;
+        Amount = amount;
+        units.Clear();
+
+        if (scope == ChargeScope.SpecificUnit && unit is not null)
+            units.Add(unit);
+        else if (scope == ChargeScope.AllUnits && allUnits is not null)
+            foreach (var relatedUnit in allUnits.DistinctBy(u => u.Id))
+                units.Add(relatedUnit);
+
+        LastModifiedAtUtc = DateTime.UtcNow;
+        LastModifiedBy = modifiedBy;
+    }
 }

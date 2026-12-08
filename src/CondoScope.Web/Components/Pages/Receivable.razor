@@ -12,7 +12,7 @@
         <MudDataGrid Items="ledger" Elevation="0" Class="primary-table" Dense="true">
             <Columns>
                 <PropertyColumn Property="x => x.UnitNumber" Title="Unit" />
-                <PropertyColumn Property="x => x.OwnerName" Title="Owner" />
+                <PropertyColumn Property="x => x.OwnerName" Title="Owner" CellClass="no-wrap" />
                 <PropertyColumn Property="x => x.CondoFees" Title="Fees" Format="C2" CellClass="text-right" />
                 <PropertyColumn Property="x => x.ReserveFund" Title="Reserve Fund" Format="C2" CellClass="text-right" />
                 <PropertyColumn Property="x => x.OtherCharges" Title="Other Charges" Format="C2" CellClass="text-right" />

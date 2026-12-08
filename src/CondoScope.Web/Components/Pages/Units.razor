@@ -18,6 +18,12 @@
                 <PropertyColumn Property="x => x.UnitNumber" Title="Unit Number" />
                 <PropertyColumn Property="x => x.Address" Title="Address" />
                 <PropertyColumn Property="x => x.CurrentOwnerName" Title="Current Owner" />
+                <TemplateColumn Title="Actions" Sortable="false">
+                    <CellTemplate>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => OpenEditDialog(context.Item))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteUnit(context.Item))" />
+                    </CellTemplate>
+                </TemplateColumn>
             </Columns>
         </MudDataGrid>
 

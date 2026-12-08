@@ -19,4 +19,23 @@ internal class PaymentRepository(AppDbContext dbContext) : BaseRepository, IPaym
         ExecuteAsync(async () => (IReadOnlyList<Payment>)await dbContext.Payments
             .Include(p => p.Unit)
             .ToListAsync(cancellationToken));
+
+    public Task<Result<Payment>> GetByIdAsync(Ulid paymentId, CancellationToken cancellationToken) =>
+        GetDataAsync(async () => await dbContext.Payments
+            .Include(p => p.Unit)
+            .FirstOrDefaultAsync(p => p.Id == paymentId, cancellationToken), $"Payment with ID {paymentId} not found.");
+
+    public Task<Result<Payment>> UpdateAsync(Payment payment, CancellationToken cancellationToken) =>
+        ExecuteAsync(async () =>
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return payment;
+        });
+
+    public Task<Result> DeleteAsync(Payment payment, CancellationToken cancellationToken) =>
+        ExecuteAsync(async () =>
+        {
+            dbContext.Remove(payment);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        });
 }
