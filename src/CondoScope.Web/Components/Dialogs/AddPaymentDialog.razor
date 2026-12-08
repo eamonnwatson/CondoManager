@@ -6,7 +6,7 @@
     <DataAnnotationsValidator />
     <MudDialog>
         <TitleContent>
-            <MudText Typo="Typo.h6">Add Payment</MudText>
+            <MudText Typo="Typo.h6">@(IsEditMode ? "Edit Payment" : "Add Payment")</MudText>
         </TitleContent>
         <DialogContent>
 
@@ -68,7 +68,7 @@
 
         </DialogContent>
         <DialogActions>
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">Add</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@(IsEditMode ? "Save" : "Add")</MudButton>
             <MudButton Variant="Variant.Text" Color="Color.Secondary" OnClick="Cancel">Cancel</MudButton>
         </DialogActions>
     </MudDialog>
@@ -81,6 +81,10 @@
     private AddPaymentFormModel newPayment = new AddPaymentFormModel();
 
     [Parameter] public IEnumerable<UnitDto> Units { get; set; } = [];
+    [Parameter] public bool IsEditMode { get; set; }
+    [Parameter] public AddPaymentFormModel Model { get; set; } = new();
+
+    protected override void OnParametersSet() => newPayment = Model;
 
     private void CreatePayment()
     {

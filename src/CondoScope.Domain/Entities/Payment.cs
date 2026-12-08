@@ -35,4 +35,18 @@ public class Payment : BaseAuditableEntity
     {
         return new Payment(paymentDate, unit, amount, method, reference, notes, DateTime.UtcNow, createdBy);
     }
+
+    public void UpdateDetails(DateOnly paymentDate, Unit unit, decimal amount, PaymentMethod method, string? reference, string? notes,
+                             string modifiedBy)
+    {
+        PaymentDate = paymentDate;
+        UnitId = unit.Id;
+        Unit = unit;
+        Amount = amount;
+        Method = method;
+        Reference = reference;
+        Notes = notes;
+        LastModifiedAtUtc = DateTime.UtcNow;
+        LastModifiedBy = modifiedBy;
+    }
 }

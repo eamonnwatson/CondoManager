@@ -21,4 +21,23 @@ internal class FeeChargeRepository(AppDbContext dbContext) : BaseRepository, IFe
             .OrderByDescending(fc => fc.DueDate)
             .ToListAsync(cancellationToken));
 
+    public Task<Result<FeeCharge>> GetByIdAsync(Ulid feeChargeId, CancellationToken cancellationToken) =>
+        GetDataAsync(async () => await dbContext.FeeCharges
+            .Include(fc => fc.Units)
+            .FirstOrDefaultAsync(fc => fc.Id == feeChargeId, cancellationToken), $"Fee charge with ID {feeChargeId} not found.");
+
+    public Task<Result<FeeCharge>> UpdateAsync(FeeCharge feeCharge, CancellationToken cancellationToken) =>
+        ExecuteAsync(async () =>
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return feeCharge;
+        });
+
+    public Task<Result> DeleteAsync(FeeCharge feeCharge, CancellationToken cancellationToken) =>
+        ExecuteAsync(async () =>
+        {
+            dbContext.Remove(feeCharge);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        });
+
 }

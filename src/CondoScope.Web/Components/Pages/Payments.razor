@@ -21,6 +21,12 @@
                 <PropertyColumn Property="x => x.PaymentMethod" Title="Payment Method" />
                 <PropertyColumn Property="x => x.Reference" Title="Reference" />
                 <PropertyColumn Property="x => x.Notes" Title="Notes" />
+                <TemplateColumn Title="Actions" Sortable="false">
+                    <CellTemplate>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => OpenEditDialog(context.Item))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeletePayment(context.Item))" />
+                    </CellTemplate>
+                </TemplateColumn>
             </Columns>
             <PagerContent>
                 <MudDataGridPager />

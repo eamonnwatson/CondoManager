@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Reflection;
 using CondoScope.Application.Common.Mapping;
 using CondoScope.Application.Units;
 using CondoScope.Domain.Entities;
@@ -76,7 +77,10 @@ public class UnitMapperTests
         var fakeMapper = new FakeMapper();
         var sut = new UnitMapper();
         var unit = CreateUnit("303", "789 Pine Rd");
-        unit.Address = null!;
+        typeof(Unit)
+            .GetProperty(nameof(Unit.Address))!
+            .GetSetMethod(nonPublic: true)!
+            .Invoke(unit, [null]);
 
         // Act
         sut.RegisterMaps(fakeMapper);

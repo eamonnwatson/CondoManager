@@ -31,4 +31,13 @@ public class Owner : BaseAuditableEntity
     {
         return new Owner(name, email, phone, DateTime.UtcNow, createdBy);
     }
+
+    public void UpdateDetails(string name, Email? email, PhoneNumber? phone, string modifiedBy)
+    {
+        Name = name;
+        Email = email;
+        Phone = phone;
+        LastModifiedAtUtc = DateTime.UtcNow;
+        LastModifiedBy = modifiedBy;
+    }
 }
