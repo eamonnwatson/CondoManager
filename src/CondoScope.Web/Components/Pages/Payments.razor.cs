@@ -1,5 +1,6 @@
 using CondoScope.Application.Owners.Commands.CreateOwner;
 using CondoScope.Application.Payments;
+using CondoScope.Application.Payments.Commands;
 using CondoScope.Application.Payments.Commands.CreatePayment;
 using CondoScope.Application.Payments.Queries.GetPayments;
 using CondoScope.Application.Units.Queries.GetUnits;
@@ -74,5 +75,59 @@ public partial class Payments
 
     }
 
+    private async Task OpenEditDialog(PaymentDto payment)
+    {
+        var units = await Mediator.Send(new GetUnitsQuery());
+        if (units.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        var parameters = new DialogParameters<AddPaymentDialog>()
+        {
+            { nameof(AddPaymentDialog.IsEditMode), true },
+            { nameof(AddPaymentDialog.Model), new AddPaymentFormModel
+                {
+                    PaymentDate = payment.PaymentDate.ToDateTime(TimeOnly.MinValue),
+                    UnitId = payment.Unit.UnitId,
+                    Amount = payment.Amount,
+                    PaymentMethod = (int)payment.PaymentMethod,
+                    Reference = payment.Reference,
+                    Notes = payment.Notes
+                } },
+            { nameof(AddPaymentDialog.Units), units.Value.ToList() }
+        };
+
+        var dialog = await DialogService.ShowAsync<AddPaymentDialog>(parameters, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small });
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not AddPaymentFormModel editedPayment)
+            return;
+
+        var updateResult = await Mediator.Send(new UpdatePaymentCommand(
+            payment.Id,
+            DateOnly.FromDateTime(editedPayment.PaymentDate ?? DateTime.Today),
+            editedPayment.UnitId ?? string.Empty,
+            editedPayment.Amount ?? 0,
+            (PaymentMethod)(editedPayment.PaymentMethod ?? 0),
+            editedPayment.Reference ?? string.Empty,
+            editedPayment.Notes ?? string.Empty));
+        if (updateResult.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        var index = payments.FindIndex(p => p.Id == payment.Id);
+        if (index >= 0)
+            payments[index] = updateResult.Value;
+    }
+
+    private async Task DeletePayment(PaymentDto payment)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync("Confirm Delete", $"Are you sure you want to delete this payment for unit {payment.Unit.UnitNumber}?", yesText: "Delete", cancelText: "Cancel");
+        if (confirmed != true)
+            return;
+
+        var deleteResult = await Mediator.Send(new DeletePaymentCommand(payment.Id));
+        if (deleteResult.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        payments.RemoveAll(p => p.Id == payment.Id);
+    }
 
 }
