@@ -1,0 +1,15 @@
+@if (Years.Count > 0)
+{
+    <MudSelect T="int" Value="Year" ValueChanged="YearChanged" Label="Year" Variant="Variant.Outlined" Style="max-width: 160px">
+        @foreach (var year in Years)
+        {
+            <MudSelectItem T="int" Value="@year">@year</MudSelectItem>
+        }
+    </MudSelect>
+}
+
+@code {
+    [Parameter] public int Year { get; set; }
+    [Parameter] public EventCallback<int> YearChanged { get; set; }
+    [Parameter] public IReadOnlyList<int> Years { get; set; } = [];
+}

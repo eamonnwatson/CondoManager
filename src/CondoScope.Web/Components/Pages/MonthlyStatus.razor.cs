@@ -1,5 +1,6 @@
 using CondoScope.Application.MonthlyStatus;
 using CondoScope.Application.MonthlyStatus.Queries.GetMonthlyStatus;
+using CondoScope.Application.Years.Queries.GetActivityYears;
 using CondoScope.Web.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Components;
@@ -16,9 +17,27 @@ public partial class MonthlyStatus
 
     private List<OwnerMonthlyStatusDto> ownerStatuses = [];
 
+    private IReadOnlyList<int> years = [];
+    private int selectedYear = DateTime.Today.Year;
+
     protected override async Task OnInitializedAsync()
     {
-        var statusResult = await Mediator.Send(new GetMonthlyStatusQuery());
+        var yearsResult = await Mediator.Send(new GetActivityYearsQuery());
+        if (!yearsResult.ShowErrorsIfFailed(Snackbar))
+            years = yearsResult.Value;
+
+        await LoadStatuses();
+    }
+
+    private async Task OnYearChanged(int year)
+    {
+        selectedYear = year;
+        await LoadStatuses();
+    }
+
+    private async Task LoadStatuses()
+    {
+        var statusResult = await Mediator.Send(new GetMonthlyStatusQuery(selectedYear));
         if (statusResult.ShowErrorsIfFailed(Snackbar))
             return;
 

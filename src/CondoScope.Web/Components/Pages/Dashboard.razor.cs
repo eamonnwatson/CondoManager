@@ -1,6 +1,7 @@
 using CondoScope.Application.Common.Mapping;
 using CondoScope.Application.Ledger;
 using CondoScope.Application.Ledger.Queries.GetLedger;
+using CondoScope.Application.Years.Queries.GetActivityYears;
 using CondoScope.Web.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Components;
@@ -26,18 +27,54 @@ public partial class Dashboard
 
     private readonly PieChartOptions chartOptions = new() { ChartPalette = ["#4caf50", "#f44336"] };
 
+    private IReadOnlyList<int> years = [];
+    private int selectedYear = DateTime.Today.Year;
+
     protected override async Task OnInitializedAsync()
     {
-        var ledgerResult = await Mediator.Send(new GetLedgerQuery());
-        if (ledgerResult.ShowErrorsIfFailed(Snackbar))
+        if (!await LoadLedger())
             return;
+
+        var yearsResult = await Mediator.Send(new GetActivityYearsQuery());
+        if (!yearsResult.ShowErrorsIfFailed(Snackbar))
+            years = yearsResult.Value;
+    }
+
+    private async Task OnYearChanged(int year)
+    {
+        selectedYear = year;
+        await LoadLedger();
+    }
+
+    private async Task<bool> LoadLedger()
+    {
+        var ledgerResult = await Mediator.Send(new GetLedgerQuery(selectedYear));
+        if (ledgerResult.ShowErrorsIfFailed(Snackbar))
+            return false;
 
         ledger = ledgerResult.Value.ToList() ?? [];
         ledgerCount = ledger.Count;
         totalCollected = ledger.Sum(l => l.Payments);
         totalFees = ledger.Where(l => l.Balance > 0).Sum(l => l.Balance);
-        collectionPercentage = totalCollected > 0 ? (totalCollected - totalFees) / totalCollected : 0;
+        collectionPercentage = CollectionRate(ledger);
+        return true;
+    }
 
+    // Share of the amount due (carried debt plus this year's charges) that has been covered.
+    // Capped per unit so one owner's prepayment cannot hide another's arrears.
+    private static decimal CollectionRate(IEnumerable<LedgerDTO> entries)
+    {
+        var due = 0m;
+        var covered = 0m;
+        foreach (var entry in entries)
+        {
+            var unitDue = entry.CondoFees + entry.ReserveFund + entry.OtherCharges + Math.Max(entry.PreviousBalance, 0);
+            var available = entry.Payments + Math.Max(-entry.PreviousBalance, 0);
+            due += unitDue;
+            covered += Math.Min(available, unitDue);
+        }
+
+        return due > 0 ? covered / due : 0;
     }
 
     private string GetAccountStatus(AccountStatus status) =>

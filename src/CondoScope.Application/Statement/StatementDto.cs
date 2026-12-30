@@ -10,5 +10,7 @@ public record StatementDto(
     string PhoneNumber,
     decimal CurrentBalance,
     AccountStatus AccountStatus,
-    IEnumerable<AccountActivityDto> AccountActivities);
+    IEnumerable<AccountActivityDto> AccountActivities,
+    decimal PreviousBalance = 0m,
+    AccountActivityDto? LastPayment = null);
 
