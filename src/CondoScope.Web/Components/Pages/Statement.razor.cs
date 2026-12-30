@@ -4,6 +4,7 @@ using CondoScope.Application.Statement;
 using CondoScope.Application.Statement.Queries;
 using CondoScope.Application.Units;
 using CondoScope.Application.Units.Queries.GetUnits;
+using CondoScope.Application.Years.Queries.GetActivityYears;
 using CondoScope.Web.Infrastructure;
 using MediatR;
 using Microsoft.AspNetCore.Components;
@@ -26,6 +27,12 @@ public partial class Statement
 
     private StatementDto? statement;
 
+    private IReadOnlyList<int> years = [];
+    private int selectedYear = DateTime.Today.Year;
+
+    private DateTime AsOfDate =>
+        selectedYear == DateTime.Today.Year ? DateTime.Today : new DateTime(selectedYear, 12, 31);
+
     protected override async Task OnInitializedAsync()
     {
         var unitResult = await Mediator.Send(new GetUnitsQuery());
@@ -34,13 +41,27 @@ public partial class Statement
 
         units = unitResult.Value.ToList();
 
+        var yearsResult = await Mediator.Send(new GetActivityYearsQuery());
+        if (!yearsResult.ShowErrorsIfFailed(Snackbar))
+            years = yearsResult.Value;
+    }
+
+    private async Task OnYearChanged(int year)
+    {
+        selectedYear = year;
+        if (!string.IsNullOrEmpty(selectedUnit))
+            await OnUnitChanged();
     }
 
     private async Task OnUnitChanged()
     {
-        var statementResult = await Mediator.Send(new GetStatementQuery(selectedUnit));
+        var statementResult = await Mediator.Send(new GetStatementQuery(selectedUnit, selectedYear));
         if (statementResult.ShowErrorsIfFailed(Snackbar))
+        {
+            // Never leave another unit or year on screen.
+            statement = null;
             return;
+        }
 
         statement = statementResult.Value;
 
@@ -51,7 +72,7 @@ public partial class Statement
         if (statement is null)
             return;
 
-        var pdfUrl = NavigationManager.ToAbsoluteUri($"/statement-pdf/{selectedUnit}").ToString();
+        var pdfUrl = NavigationManager.ToAbsoluteUri($"/statement-pdf/{selectedUnit}?year={selectedYear}").ToString();
 
         await JsRuntime.InvokeVoidAsync("open", pdfUrl, "_blank");
     }

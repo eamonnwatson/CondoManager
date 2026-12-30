@@ -3,4 +3,4 @@ using MediatR;
 
 namespace CondoScope.Application.Ledger.Queries.GetLedger;
 
-public record GetLedgerQuery : IRequest<Result<IEnumerable<LedgerDTO>>>;
+public record GetLedgerQuery(int? Year = null) : IRequest<Result<IEnumerable<LedgerDTO>>>;

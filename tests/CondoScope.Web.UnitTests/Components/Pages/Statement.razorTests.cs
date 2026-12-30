@@ -1,4 +1,4 @@
-﻿using CondoScope.Application.Units;
+using CondoScope.Application.Units;
 using CondoScope.Application.Units.Queries.GetUnits;
 using CondoScope.Web.Components.Pages;
 using FluentResults;
@@ -24,6 +24,10 @@ public class StatementTests
     public async Task OnInitializedAsync_UnitsRetrievedSuccessfully_DoesNotShowErrors()
     {
         // Arrange
+        mediatorMock
+            .Setup(m => m.Send(It.IsAny<CondoScope.Application.Years.Queries.GetActivityYears.GetActivityYearsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IReadOnlyList<int>>([DateTime.Today.Year]));
+
         var unit1 = new UnitDto("id1", "101", "123 Main St", "owner1", "Owner One");
         var unit2 = new UnitDto("id2", "102", "125 Main St", "owner2", "Owner Two");
 
