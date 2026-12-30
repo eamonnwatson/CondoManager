@@ -10,5 +10,7 @@ internal class GetLedgerQueryHandler(IUnitsRepository unitsRepository, IMapper m
 {
     public async Task<Result<IEnumerable<LedgerDTO>>> Handle(GetLedgerQuery request, CancellationToken cancellationToken) =>
         await unitsRepository.GetAllWithDetailsAsync(cancellationToken)
-            .Map(mapper.Map<LedgerDTO>);
+            .Map(units => request.Year is { } year
+                ? units.Select(unit => LedgerMapper.ForYear(unit, year, DateOnly.FromDateTime(DateTime.Today))).ToList()
+                : mapper.Map<LedgerDTO>(units));
 }

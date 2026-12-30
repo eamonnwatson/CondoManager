@@ -4,10 +4,12 @@
     <MudCardHeader Class="primary-card">
         <CardHeaderContent>
             <MudText Typo="Typo.h4">Monthly Status</MudText>
-            <MudText Typo="Typo.body1">Payment status for each owner across the @DateTime.Today.Year calendar year.</MudText>
+            <MudText Typo="Typo.body1">Payment status for each owner across the @selectedYear calendar year.</MudText>
         </CardHeaderContent>
     </MudCardHeader>
     <MudCardContent>
+
+        <YearSelect Year="selectedYear" YearChanged="OnYearChanged" Years="years" />
 
         <div class="d-flex align-center mb-4" style="gap: 16px;">
             <div class="d-flex align-center" style="gap: 6px;">

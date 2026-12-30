@@ -1,4 +1,4 @@
-﻿using CondoScope.Application.Common.Mapping;
+using CondoScope.Application.Common.Mapping;
 using CondoScope.Application.Ledger;
 using CondoScope.Application.Ledger.Queries.GetLedger;
 using CondoScope.Domain.Enums;
@@ -66,6 +66,10 @@ public class ReceivableRazorTests
     public async Task OnInitializedAsync_WhenQuerySucceeds_PopulatesLedgerOrderedByUnitNumber()
     {
         // Arrange
+        mediatorMock
+            .Setup(m => m.Send(It.IsAny<CondoScope.Application.Years.Queries.GetActivityYears.GetActivityYearsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IReadOnlyList<int>>([DateTime.Today.Year]));
+
         var ledgerEntries = new List<LedgerDTO>
         {
             new("202", "Owner Two", AccountStatus.Outstanding, 200m, 30m, 0m, 200m, 40m),

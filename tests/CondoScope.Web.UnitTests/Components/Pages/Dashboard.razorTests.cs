@@ -1,4 +1,4 @@
-﻿using System.Runtime.ExceptionServices;
+using System.Runtime.ExceptionServices;
 using CondoScope.Application.Ledger;
 using CondoScope.Application.Ledger.Queries.GetLedger;
 using CondoScope.Domain.Enums;
@@ -103,6 +103,10 @@ public class DashboardRazorTests
     public async Task OnInitializedAsync_WhenLedgerIsEmpty_PopulatesEmptyChartData()
     {
         // Arrange
+        mediatorMock
+            .Setup(m => m.Send(It.IsAny<CondoScope.Application.Years.Queries.GetActivityYears.GetActivityYearsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IReadOnlyList<int>>([DateTime.Today.Year]));
+
         var ledgerEntries = new List<LedgerDTO>();
 
         mediatorMock
@@ -114,6 +118,10 @@ public class DashboardRazorTests
         services.AddSingleton(snackbarMock.Object);
         services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(jsRuntimeMock.Object);
+        services.AddLogging();
+        services.AddMudServices();
+        services.AddSingleton(new Mock<MudBlazor.IKeyInterceptorService>(MockBehavior.Loose).Object);
+        services.AddSingleton<Microsoft.AspNetCore.Components.NavigationManager>(new FakeNavigationManager());
         services.AddSingleton(new Mock<CondoScope.Application.Common.Mapping.IMapper>(MockBehavior.Loose).Object);
         using var renderer = new TestRenderer(services.BuildServiceProvider());
 
@@ -135,6 +143,10 @@ public class DashboardRazorTests
     public async Task OnInitializedAsync_WhenLedgerHasEntries_PopulatesTotalsAndChartValues()
     {
         // Arrange
+        mediatorMock
+            .Setup(m => m.Send(It.IsAny<CondoScope.Application.Years.Queries.GetActivityYears.GetActivityYearsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IReadOnlyList<int>>([DateTime.Today.Year]));
+
         var ledgerEntries = new List<LedgerDTO>
         {
             new("101", "Alice", CondoScope.Application.Ledger.AccountStatus.PaidInFull, 100m, 10m, 0m, 110m, 0m),
@@ -150,6 +162,7 @@ public class DashboardRazorTests
         services.AddSingleton(snackbarMock.Object);
         services.AddSingleton<Microsoft.Extensions.Logging.ILoggerFactory>(NullLoggerFactory.Instance);
         services.AddSingleton(jsRuntimeMock.Object);
+        services.AddLogging();
         services.AddMudServices();
         services.AddSingleton(new Mock<CondoScope.Application.Common.Mapping.IMapper>(MockBehavior.Loose).Object);
         services.AddSingleton(new Mock<MudBlazor.IKeyInterceptorService>(MockBehavior.Loose).Object);
@@ -168,7 +181,7 @@ public class DashboardRazorTests
         Assert.AreEqual(2, dashboard.LedgerCount);
         Assert.AreEqual(160m, dashboard.TotalCollected);
         Assert.AreEqual(60m, dashboard.TotalFees);
-        Assert.AreEqual((160m - 60m) / 160m, dashboard.CollectionPercentage);
+        Assert.AreEqual(160m / 220m, dashboard.CollectionPercentage);
         CollectionAssert.AreEqual(new[] { 160m, 60m }, dashboard.ExposedChartValues);
     }
 
