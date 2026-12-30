@@ -68,7 +68,7 @@ public class DashboardRazorTests
 
         public decimal TotalFees => totalFees;
 
-        public decimal CollectionPercentage => collectionPercentage;
+        public decimal? CollectionPercentage => collectionPercentage;
     }
 
     /// <summary>
@@ -137,6 +137,8 @@ public class DashboardRazorTests
         // Both collected and outstanding should be zero for empty ledger
         CollectionAssert.AreEqual(new[] { 0m, 0m }, dashboard.ExposedChartValues);
         CollectionAssert.AreEqual(new[] { "Collected", "Outstanding" }, dashboard.ExposedChartLabels);
+        // Nothing is due, so there is no rate to show
+        Assert.IsNull(dashboard.CollectionPercentage);
     }
 
     [TestMethod]
@@ -216,7 +218,7 @@ public class DashboardRazorTests
         Assert.AreEqual(0, dashboard.LedgerCount);
         Assert.AreEqual(0m, dashboard.TotalCollected);
         Assert.AreEqual(0m, dashboard.TotalFees);
-        Assert.AreEqual(0m, dashboard.CollectionPercentage);
+        Assert.IsNull(dashboard.CollectionPercentage);
     }
 
 }

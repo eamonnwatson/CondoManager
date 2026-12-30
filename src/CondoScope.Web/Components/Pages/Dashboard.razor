@@ -51,7 +51,7 @@
                 </CardHeaderContent>
             </MudCardHeader>
             <MudCardContent>
-                <MudText Typo="Typo.h3" Align="Align.Center">@collectionPercentage.ToString("P2")</MudText>
+                <MudText Typo="Typo.h3" Align="Align.Center">@(collectionPercentage?.ToString("P2") ?? "—")</MudText>
             </MudCardContent>
         </MudCard>
     </MudItem>
