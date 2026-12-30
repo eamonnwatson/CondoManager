@@ -23,7 +23,7 @@ public partial class Dashboard
     protected int ledgerCount;
     protected decimal totalCollected;
     protected decimal totalFees;
-    protected decimal collectionPercentage;
+    protected decimal? collectionPercentage;
 
     private readonly PieChartOptions chartOptions = new() { ChartPalette = ["#4caf50", "#f44336"] };
 
@@ -62,7 +62,8 @@ public partial class Dashboard
 
     // Share of the amount due (carried debt plus this year's charges) that has been covered.
     // Capped per unit so one owner's prepayment cannot hide another's arrears.
-    private static decimal CollectionRate(IEnumerable<LedgerDTO> entries)
+    // Null when nothing is due, which the page shows as a dash rather than 0%.
+    private static decimal? CollectionRate(IEnumerable<LedgerDTO> entries)
     {
         var due = 0m;
         var covered = 0m;
@@ -74,7 +75,7 @@ public partial class Dashboard
             covered += Math.Min(available, unitDue);
         }
 
-        return due > 0 ? covered / due : 0;
+        return due > 0 ? covered / due : null;
     }
 
     private string GetAccountStatus(AccountStatus status) =>
