@@ -15,7 +15,14 @@ internal class MonthlyStatusMapper : IMapModule
     private static OwnerMonthlyStatusDto MapUnitToMonthlyStatus(Unit unit)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var monthStatuses = ComputeMonthStatuses(unit.FeeCharges, unit.Payments, today.Year, today);
+        return ForYear(unit, today.Year, today);
+    }
+
+    internal static OwnerMonthlyStatusDto ForYear(Unit unit, int year, DateOnly today)
+    {
+        // Post-dated payments do not settle anything until their date arrives.
+        var received = unit.Payments.Where(p => p.PaymentDate <= today);
+        var monthStatuses = ComputeMonthStatuses(unit.FeeCharges, received, year, today);
 
         return new OwnerMonthlyStatusDto(
             UnitNumber: unit.UnitNumber,

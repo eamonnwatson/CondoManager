@@ -10,6 +10,12 @@ internal class GetStatementQueryHandler(IUnitsRepository unitsRepository, IMappe
 {
     public Task<Result<StatementDto>> Handle(GetStatementQuery request, CancellationToken cancellationToken) =>
         unitsRepository.GetByIdWithDetailsAsync(Ulid.Parse(request.UnitId), cancellationToken)
-            .Map(mapper.Map<StatementDto>);
+            .Map(unit =>
+            {
+                var history = mapper.Map<StatementDto>(unit);
+                return request.Year is { } year
+                    ? StatementYear.Apply(history, year, DateOnly.FromDateTime(DateTime.Today))
+                    : history;
+            });
 
 }

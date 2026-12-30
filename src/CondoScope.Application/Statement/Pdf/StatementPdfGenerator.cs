@@ -11,7 +11,7 @@ internal class StatementPdfGenerator : IStatementPdfGenerator
 
     public byte[] Generate(StatementDto statement, DateOnly asOfDate)
     {
-        var lastPaymentActivity = statement.AccountActivities
+        var lastPaymentActivity = statement.LastPayment ?? statement.AccountActivities
             .Where(a => a.Payment.HasValue)
             .OrderByDescending(a => a.ActivityDate)
             .FirstOrDefault();
@@ -66,9 +66,17 @@ internal class StatementPdfGenerator : IStatementPdfGenerator
 
                         summary.Item().Row(row =>
                         {
-                            row.RelativeItem().Text("Current Balance");
+                            row.RelativeItem().Text(asOfDate.Month == 12 && asOfDate.Day == 31 ? "Closing Balance" : "Current Balance");
                             row.RelativeItem().AlignRight().Text(statement.CurrentBalance.ToString("C2")).Bold().FontSize(14).FontColor(PrimaryColor);
                         });
+                        if (statement.PreviousBalance != 0)
+                        {
+                            summary.Item().Row(row =>
+                            {
+                                row.RelativeItem().Text("Previous Balance");
+                                row.RelativeItem().AlignRight().Text(statement.PreviousBalance.ToString("C2"));
+                            });
+                        }
                         summary.Item().Row(row =>
                         {
                             row.RelativeItem().Text("Status");
@@ -89,7 +97,7 @@ internal class StatementPdfGenerator : IStatementPdfGenerator
                     column.Item().Column(activity =>
                     {
                         activity.Item().Text("Account Activity").Bold().FontSize(13).FontColor(PrimaryColor);
-                        activity.Item().Text($"All charges and payments for Unit {statement.UnitNumber}").FontSize(9).FontColor(Colors.Grey.Darken1);
+                        activity.Item().Text($"{asOfDate.Year} charges and payments for Unit {statement.UnitNumber}").FontSize(9).FontColor(Colors.Grey.Darken1);
                     });
 
                     column.Item().Table(table =>

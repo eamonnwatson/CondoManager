@@ -48,13 +48,19 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-app.MapGet("/statement-pdf/{unitId}", async (string unitId, IMediator mediator, IStatementPdfGenerator pdfGenerator) =>
+app.MapGet("/statement-pdf/{unitId}", async (string unitId, int? year, IMediator mediator, IStatementPdfGenerator pdfGenerator) =>
 {
-    var statementResult = await mediator.Send(new GetStatementQuery(unitId));
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var reportYear = year ?? today.Year;
+    if (reportYear < 1 || reportYear > today.Year)
+        return Results.BadRequest("Invalid statement year.");
+
+    var statementResult = await mediator.Send(new GetStatementQuery(unitId, reportYear));
     if (statementResult.IsFailed)
         return Results.NotFound();
 
-    var pdfBytes = pdfGenerator.Generate(statementResult.Value, DateOnly.FromDateTime(DateTime.Today));
+    var pdfBytes = pdfGenerator.Generate(statementResult.Value,
+        reportYear == today.Year ? today : new DateOnly(reportYear, 12, 31));
     return Results.File(pdfBytes, "application/pdf");
 });
 
