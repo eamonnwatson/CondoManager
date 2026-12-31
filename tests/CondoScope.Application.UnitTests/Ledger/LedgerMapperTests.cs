@@ -58,6 +58,16 @@ public class LedgerMapperTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => accountStatusMapper(invalidStatus));
     }
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ForYear_CopiesIsActive(bool isActive)
+    {
+        var unit = Unit.Create("101", "Address 1", isActive, "test").Value;
+
+        Assert.AreEqual(isActive, LedgerMapper.ForYear(unit, 2026, new DateOnly(2026, 12, 31)).IsActive);
+    }
+
     private sealed class FakeMapper : IMapper
     {
         public List<Type> RegisteredSourceTypes { get; } = [];

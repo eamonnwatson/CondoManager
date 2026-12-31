@@ -17,7 +17,8 @@ internal class FeeChargeMapper : IMapModule
             Category: fc.Category,
             Scope: fc.Scope,
             Units: mapper.Map<UnitDto>(fc.Units),
-            Amount: fc.Amount));
+            Amount: fc.Amount,
+            RecurringFeeId: fc.RecurringFeeId?.ToString()));
 
 
         mapper.Register<ChargeCategory, string>(category => category switch

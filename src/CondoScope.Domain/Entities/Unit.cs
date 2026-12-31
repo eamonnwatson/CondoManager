@@ -1,4 +1,5 @@
 ﻿using CondoScope.Domain.Common;
+using CondoScope.Domain.Enums;
 using CondoScope.Domain.Errors;
 using FluentResults;
 
@@ -47,8 +48,12 @@ public class Unit : BaseAuditableEntity
         LastModifiedBy = modifiedBy;
     }
 
+    /// <summary>Also drops the unit from shared charges that are not due yet. Needs FeeCharges loaded.</summary>
     public void Deactivate(string modifiedBy)
     {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        feeCharges.RemoveAll(fc => fc.Scope == ChargeScope.AllUnits && fc.DueDate > today);
+
         IsActive = false;
         LastModifiedAtUtc = DateTime.UtcNow;
         LastModifiedBy = modifiedBy;

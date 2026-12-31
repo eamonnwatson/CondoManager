@@ -1,5 +1,6 @@
 ﻿using CondoScope.Application.Common.Errors;
 using CondoScope.Domain.Entities;
+using CondoScope.Domain.Enums;
 using CondoScope.Persistence.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -276,6 +277,56 @@ public class UnitRepositoryTests
             // Assert
             Assert.IsTrue(result.IsSuccess);
             Assert.IsEmpty(result.Value);
+        }
+    }
+
+    [TestMethod]
+    public async Task UpdateAsync_AfterDeactivate_DropsOnlySharedChargesNotYetDue()
+    {
+        var (context, connection) = CreateContext();
+        using (connection)
+        using (context)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var unit = Unit.Create("101", "Address 1", true, "creator").Value;
+            var other = Unit.Create("102", "Address 2", true, "creator").Value;
+            FeeCharge Charge(string description, DateOnly dueDate, ChargeScope scope) =>
+                FeeCharge.Create(10m, dueDate, description, ChargeCategory.CondoFee, scope, unit, "creator", [unit, other]).Value;
+            context.AddRange(
+                Charge("Due", today, ChargeScope.AllUnits),
+                Charge("Upcoming", today.AddDays(1), ChargeScope.AllUnits),
+                Charge("Own", today.AddDays(1), ChargeScope.SpecificUnit));
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+            var repository = new UnitRepository(context);
+
+            var loaded = (await repository.GetByIdWithDetailsAsync(unit.Id, CancellationToken.None)).Value;
+            loaded.Deactivate("user");
+            await repository.UpdateAsync(loaded, CancellationToken.None);
+            context.ChangeTracker.Clear();
+
+            var charges = await context.FeeCharges.Include(fc => fc.Units).ToDictionaryAsync(fc => fc.Description);
+            Assert.HasCount(2, charges["Due"].Units);
+            Assert.AreEqual(other.Id, charges["Upcoming"].Units.Single().Id);
+            Assert.AreEqual(unit.Id, charges["Own"].Units.Single().Id);
+        }
+    }
+
+    [TestMethod]
+    public async Task GetUnitsWithNoOwnersAsync_SkipsDeletedUnits()
+    {
+        var (context, connection) = CreateContext();
+        using (connection)
+        using (context)
+        {
+            context.Units.AddRange(
+                Unit.Create("101", "Address 1", true, "creator").Value,
+                Unit.Create("102", "Address 2", false, "creator").Value);
+            await context.SaveChangesAsync();
+
+            var result = await new UnitRepository(context).GetUnitsWithNoOwnersAsync(CancellationToken.None);
+
+            Assert.AreEqual("101", result.Value.Single().UnitNumber);
         }
     }
 }

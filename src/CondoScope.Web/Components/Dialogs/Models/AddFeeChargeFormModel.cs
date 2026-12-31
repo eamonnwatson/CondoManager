@@ -2,7 +2,7 @@
 
 namespace CondoScope.Web.Components.Dialogs.Models;
 
-public class AddFeeChargeFormModel
+public class AddFeeChargeFormModel : IValidatableObject
 {
     [Required] public DateTime? DueDate { get; set; }
     [Required] public string Description { get; set; } = default!;

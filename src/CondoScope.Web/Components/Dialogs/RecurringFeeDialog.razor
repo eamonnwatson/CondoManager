@@ -1,0 +1,166 @@
+@using System.Globalization
+@using CondoScope.Application.Common.Mapping
+@using CondoScope.Application.FeeCharges
+@using CondoScope.Application.RecurringFees
+@using CondoScope.Application.Units
+@using CondoScope.Domain.Entities
+@using CondoScope.Domain.Enums
+@using CondoScope.Web.Infrastructure
+@inject IMapper Mapper
+
+<EditForm Model="@model" OnValidSubmit="Submit">
+    <DataAnnotationsValidator />
+    <MudDialog>
+        <TitleContent>
+            <MudText Typo="Typo.h6">@(Fee is null ? "Add Recurring Fee" : "Edit Recurring Fee")</MudText>
+        </TitleContent>
+        <DialogContent>
+
+            <MudTextField Label="Description"
+                          @bind-Value="model.Description"
+                          Immediate="true"
+                          Variant="Variant.Outlined"
+                          For="@(() => model.Description)"
+                          HelperText="@DescriptionHelp"
+                          Required="true" />
+
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudNumericField Label="Amount per unit"
+                                     @bind-Value="model.Amount"
+                                     Variant="Variant.Outlined"
+                                     For="@(() => model.Amount)"
+                                     Required="true"
+                                     HideSpinButtons="true"
+                                     Format="C2"
+                                     Culture="@CultureInfo.CurrentCulture" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="ChargeCategory" Label="Category" Variant="Variant.Outlined" @bind-Value="model.Category" Required="true">
+                        @foreach (var category in Enum.GetValues<ChargeCategory>())
+                        {
+                            <MudSelectItem T="ChargeCategory" Value="@category">@(Mapper.Map<string>(category))</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="string" Label="Applies To" Variant="Variant.Outlined" @bind-Value="model.AppliesTo" Required="true">
+                        <MudSelectItem T="string" Value="@RecurringFeeFormModel.AllUnits">All Units</MudSelectItem>
+                        @foreach (var unit in Units)
+                        {
+                            <MudSelectItem T="string" Value="@unit.UnitId">@unit.UnitNumber (@unit.Address)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="RecurrenceFrequency" Label="Frequency" Variant="Variant.Outlined" @bind-Value="model.Frequency"
+                               Required="true" Disabled="@IsLocked" HelperText="@(IsLocked ? LockedHelp : null)">
+                        @foreach (var frequency in Enum.GetValues<RecurrenceFrequency>())
+                        {
+                            <MudSelectItem T="RecurrenceFrequency" Value="@frequency">@frequency.ToString()</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker Label="First Charge"
+                                   @bind-Date="model.StartDate"
+                                   Variant="Variant.Outlined"
+                                   DateFormat="yyyy-MM-dd"
+                                   For="@(() => model.StartDate)"
+                                   Required="true"
+                                   Disabled="@IsLocked"
+                                   HelperText="@(IsLocked ? LockedHelp : "Later charges fall on the same day.")" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker Label="End Date"
+                                   @bind-Date="model.EndDate"
+                                   Variant="Variant.Outlined"
+                                   DateFormat="yyyy-MM-dd"
+                                   For="@(() => model.EndDate)"
+                                   Clearable="true"
+                                   HelperText="Leave empty to keep charging." />
+                </MudItem>
+            </MudGrid>
+
+            @if (IsLocked)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@LockedMessage</MudAlert>
+                if (model.EndDate is { } end && Fee?.RemovalNotice(DateOnly.FromDateTime(end), Charges) is { } notice)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@notice</MudAlert>
+                }
+            }
+            else if (model.StartDate is { } start)
+            {
+                var duplicates = model.FindDuplicates(Charges);
+
+                if (!string.IsNullOrWhiteSpace(model.Description) && model.Amount > 0)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@Summary(start)</MudAlert>
+                }
+                if (start <= PostingThrough)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">Every charge due up to @PostingThrough.ToString("yyyy-MM-dd") posts as soon as you save.</MudAlert>
+                }
+                if (duplicates.Count > 0)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@DuplicateMessage(duplicates)</MudAlert>
+                }
+            }
+
+        </DialogContent>
+        <DialogActions>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@(Fee is null ? "Add" : "Save")</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Secondary" OnClick="Cancel">Cancel</MudButton>
+        </DialogActions>
+    </MudDialog>
+</EditForm>
+
+@code {
+
+    private const string DescriptionHelp = "The month is added in front, e.g. \"March Condo Fees\".";
+    private const string LockedHelp = "Locked: charges have posted.";
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    /// <summary>The fee to edit, or null to add one.</summary>
+    [Parameter] public RecurringFeeDto? Fee { get; set; }
+    [Parameter] public IReadOnlyList<UnitDto> Units { get; set; } = [];
+
+    /// <summary>Existing charges, checked so the same month is not billed twice.</summary>
+    [Parameter] public IReadOnlyList<FeeChargeDto> Charges { get; set; } = [];
+
+    private RecurringFeeFormModel model = new();
+
+    private bool IsLocked => Fee?.HasPosted == true;
+
+    private static DateTime PostingThrough => DateTime.Today.AddDays(RecurringFee.DaysPostedEarly);
+
+    private string LockedMessage =>
+        $"Changes start with the {Fee?.NextChargeDate:yyyy-MM-dd} charge. Charges already posted keep their amount.";
+
+    protected override void OnInitialized()
+    {
+        if (Fee is not null)
+            model = RecurringFeeFormModel.From(Fee);
+    }
+
+    private string Summary(DateTime start)
+    {
+        var name = $"{start.ToString("MMMM", CultureInfo.InvariantCulture)} {model.Description.Trim()}";
+        var target = model.UnitId is null ? "every unit" : $"unit {Units.FirstOrDefault(u => u.UnitId == model.UnitId)?.UnitNumber}";
+        var until = model.EndDate is { } end ? $" until {end:yyyy-MM-dd}" : string.Empty;
+        return $"First charge: \"{name}\", {model.Amount:C2} to {target} on {start:yyyy-MM-dd}. Then {model.Frequency.ToString().ToLowerInvariant()}{until}. Each one posts {RecurringFee.DaysPostedEarly} days early.";
+    }
+
+    private static string DuplicateMessage(IReadOnlyList<FeeChargeDto> duplicates)
+    {
+        var names = string.Join(", ", duplicates.Take(3).Select(c => $"{c.Description} ({c.DueDate:yyyy-MM-dd})"));
+        var more = duplicates.Count > 3 ? $" and {duplicates.Count - 3} more" : string.Empty;
+        return $"Already billed: {names}{more}. Start later unless you want both.";
+    }
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(model));
+
+    private void Cancel() => MudDialog.Cancel();
+}

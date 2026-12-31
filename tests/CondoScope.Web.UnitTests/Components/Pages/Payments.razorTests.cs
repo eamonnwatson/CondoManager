@@ -84,6 +84,22 @@ public class PaymentsTests
         this.snackbarMock.Verify(s => s.Add("Something went wrong", Severity.Error, null, null), Times.Once);
     }
 
+    [TestMethod]
+    public async Task Render_ListsNewestPaymentFirst()
+    {
+        PaymentDto Payment(string id, DateOnly date) =>
+            new(id, new CondoScope.Application.Units.UnitDto("u1", "101", "Main St", string.Empty, string.Empty), date, 10m, PaymentMethod.Cash, "", "");
+        mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPaymentsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IEnumerable<PaymentDto>>(
+                [Payment("1", new DateOnly(2026, 3, 1)), Payment("2", new DateOnly(2026, 12, 1)), Payment("3", new DateOnly(2025, 6, 1))]));
+
+        var html = await PageHtml.RenderAsync<Payments>(mediatorMock.Object);
+
+        var dates = System.Text.RegularExpressions.Regex.Matches(html, @"\d{4}-\d{2}-\d{2}").Select(m => m.Value).ToArray();
+        CollectionAssert.AreEqual(new[] { "2026-12-01", "2026-03-01", "2025-06-01" }, dates);
+    }
+
     private sealed class TestRenderer(IServiceProvider services) : Renderer(services, NullLoggerFactory.Instance)
     {
         public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();

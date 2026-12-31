@@ -26,7 +26,8 @@ public partial class Units
         if (unitResult.ShowErrorsIfFailed(Snackbar))
             return;
 
-        units = unitResult.Value.ToList();
+        // Deleting a unit only deactivates it, so its past charges and payments stay on the reports.
+        units = unitResult.Value.Where(u => u.IsActive).ToList();
     }
 
     private async Task OpenCreateDialog()

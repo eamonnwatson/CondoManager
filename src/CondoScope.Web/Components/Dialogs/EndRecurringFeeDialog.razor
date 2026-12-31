@@ -1,0 +1,55 @@
+@using CondoScope.Application.FeeCharges
+@using CondoScope.Application.RecurringFees
+@using CondoScope.Web.Infrastructure
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">End @Fee.Description</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudDatePicker Label="Last day to charge"
+                       @bind-Date="lastDay"
+                       Variant="Variant.Outlined"
+                       DateFormat="yyyy-MM-dd"
+                       MinDate="@Fee.StartDate.ToDateTime(TimeOnly.MinValue)"
+                       Required="true" />
+        @if (lastDay is { } day)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@Message(DateOnly.FromDateTime(day))</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(lastDay is null)" OnClick="Confirm">End Fee</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Secondary" OnClick="Cancel">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired] public RecurringFeeDto Fee { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FeeChargeDto> Charges { get; set; } = [];
+
+    private DateTime? lastDay = DateTime.Today;
+
+    private string Message(DateOnly day)
+    {
+        if (Fee.RemovalNotice(day, Charges) is { } notice)
+            return $"{notice} Nothing posts after it. Charges already due stay.";
+
+        var next = Fee.NextChargeDate;
+        var effect = next <= day
+            ? $"Charges due up to {day:yyyy-MM-dd} still post, starting with {next:yyyy-MM-dd}."
+            : $"The {next:yyyy-MM-dd} charge will not post, or any after it.";
+        return $"{effect} Charges already posted stay.";
+    }
+
+    private void Confirm()
+    {
+        if (lastDay is { } day)
+            MudDialog.Close(DialogResult.Ok(DateOnly.FromDateTime(day)));
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

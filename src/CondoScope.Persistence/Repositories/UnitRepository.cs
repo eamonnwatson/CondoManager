@@ -48,7 +48,7 @@ internal class UnitRepository(AppDbContext dbContext) : BaseRepository, IUnitsRe
 
     public Task<Result<IReadOnlyList<Unit>>> GetUnitsWithNoOwnersAsync(CancellationToken token) =>
         ExecuteAsync(async () => (IReadOnlyList<Unit>)await dbContext.Units
-            .Where(u => !u.UnitOwners.Any())
+            .Where(u => u.IsActive && !u.UnitOwners.Any())
             .OrderBy(u => u.UnitNumber)
             .ToListAsync(token));
 

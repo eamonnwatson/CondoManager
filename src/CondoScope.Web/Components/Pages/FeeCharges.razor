@@ -1,14 +1,22 @@
 ﻿@page "/fee-schedule"
 @using CondoScope.Domain.Enums
 
+<MudText Typo="Typo.h4" Class="mb-4">Fee Schedule</MudText>
+
+@* Both share one DbContext, which cannot run two queries at once, so the card waits for the page to load. *@
+@if (isLoaded)
+{
+    <RecurringFeesCard Charges="feeCharges" OnChargesChanged="LoadFeeCharges" />
+}
+
 <MudCard>
     <MudCardHeader Class="primary-card">
         <CardHeaderContent>
-            <MudText Typo="Typo.h4">Fee Schedule</MudText>
-            <MudText Typo="Typo.body1">Configure recurring condo fees and special assessments.</MudText>
+            <MudText Typo="Typo.h5">Fee Charges</MudText>
+            <MudText Typo="Typo.body1">Everything billed to the units, recurring and one-time.</MudText>
         </CardHeaderContent>
         <CardHeaderActions>
-            <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Success" OnClick="OpenCreateDialog">Add Fee Charge</MudButton>
+            <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Success" OnClick="OpenCreateDialog">Add One-Time Charge</MudButton>
         </CardHeaderActions>
     </MudCardHeader>
     <MudCardContent>
@@ -16,8 +24,18 @@
 
         <MudDataGrid Items="feeCharges" Elevation="0" Class="primary-table">
             <Columns>
-                <PropertyColumn Property="x => x.DueDate" Title="Due Date" InitialSortDirection="SortDirection.Descending" />
-                <PropertyColumn Property="x => x.Description" Title="Description" />
+                <PropertyColumn Property="x => x.DueDate" Title="Due Date" InitialDirection="SortDirection.Descending" />
+                <PropertyColumn Property="x => x.Description" Title="Description">
+                    <CellTemplate>
+                        @context.Item.Description
+                        @if (context.Item.RecurringFeeId is not null)
+                        {
+                            <MudTooltip Text="Posted by a recurring fee">
+                                <MudIcon Icon="@Icons.Material.Filled.EventRepeat" Size="Size.Small" Color="Color.Info" Class="ml-2" />
+                            </MudTooltip>
+                        }
+                    </CellTemplate>
+                </PropertyColumn>
                 <PropertyColumn Property="x => GetCategory(x.Category)" Title="Category" />
                 <PropertyColumn Property="x => GetAppliesToString(x)" Title="Applies To" />
                 <PropertyColumn Property="x => x.Amount" Title="Amount" Format="C2" CellClass="text-right" />

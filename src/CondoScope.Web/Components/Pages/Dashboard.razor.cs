@@ -53,7 +53,7 @@ public partial class Dashboard
             return false;
 
         ledger = ledgerResult.Value.ToList() ?? [];
-        ledgerCount = ledger.Count;
+        ledgerCount = ledger.Count(l => l.IsActive);
         totalCollected = ledger.Sum(l => l.Payments);
         totalFees = ledger.Where(l => l.Balance > 0).Sum(l => l.Balance);
         collectionPercentage = CollectionRate(ledger);

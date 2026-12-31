@@ -11,6 +11,7 @@ internal class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(
     public DbSet<UnitOwner> UnitOwners => Set<UnitOwner>();
     public DbSet<FeeCharge> FeeCharges => Set<FeeCharge>();
     public DbSet<FeeChargeUnit> FeeChargeUnits => Set<FeeChargeUnit>();
+    public DbSet<RecurringFee> RecurringFees => Set<RecurringFee>();
     public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
