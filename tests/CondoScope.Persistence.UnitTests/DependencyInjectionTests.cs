@@ -28,6 +28,7 @@ public class DependencyInjectionTests
         Assert.IsNotNull(scope.ServiceProvider.GetService<IPaymentRepository>());
         Assert.IsNotNull(scope.ServiceProvider.GetService<IOwnersRepository>());
         Assert.IsNotNull(scope.ServiceProvider.GetService<IUnitsRepository>());
+        Assert.IsNotNull(scope.ServiceProvider.GetService<IRecurringFeeRepository>());
     }
 
     [TestMethod]
