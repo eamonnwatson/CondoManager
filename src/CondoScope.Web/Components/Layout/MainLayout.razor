@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@using System.Reflection
 
 <MudThemeProvider IsDarkMode="true" />
 <MudPopoverProvider />
@@ -8,13 +9,17 @@
 <MudLayout>
     <MudAppBar Elevation="1">
         <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
-        <MudText Typo="Typo.h6" Class="ml-3">Condo Manager</MudText>
+        <MudText Typo="Typo.h6" Class="ml-3">CondoScope</MudText>
         <MudSpacer />
         <MudText Typo="Typo.body2">Condo Corporation 652803</MudText>
     </MudAppBar>
 
     <MudDrawer @bind-Open="drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
         <NavMenu />
+        <div class="mt-auto">
+            <MudDivider />
+            <MudText Typo="Typo.caption" Class="d-block px-4 py-3 mud-text-secondary">CondoScope v@(appVersion)</MudText>
+        </div>
     </MudDrawer>
 
     <MudMainContent>
@@ -31,6 +36,10 @@
 </div>
 
 @code {
+    static readonly string appVersion = typeof(MainLayout).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+        .InformationalVersion.Split('+')[0] ?? "dev";
+
     bool drawerOpen = true;
 
     void DrawerToggle()
