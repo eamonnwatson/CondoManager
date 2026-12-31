@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using CondoScope.Application.FeeCharges;
 using CondoScope.Application.RecurringFees;
+using CondoScope.Domain.Entities;
 using CondoScope.Domain.Enums;
 
 namespace CondoScope.Web.Components.Dialogs.Models;
@@ -23,7 +24,7 @@ public class RecurringFeeFormModel : IValidatableObject
     public string AppliesTo { get; set; } = AllUnits;
 
     [Required(ErrorMessage = "First charge is required.")]
-    public DateTime? StartDate { get; set; } = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1);
+    public DateTime? StartDate { get; set; } = DefaultStartDate();
 
     public DateTime? EndDate { get; set; }
 
@@ -39,6 +40,13 @@ public class RecurringFeeFormModel : IValidatableObject
         StartDate = fee.StartDate.ToDateTime(TimeOnly.MinValue),
         EndDate = fee.EndDate?.ToDateTime(TimeOnly.MinValue)
     };
+
+    // The next 1st that is still far enough away not to post as soon as the fee is saved.
+    private static DateTime DefaultStartDate()
+    {
+        var postingThrough = DateTime.Today.AddDays(RecurringFee.DaysPostedEarly);
+        return new DateTime(postingThrough.Year, postingThrough.Month, 1).AddMonths(1);
+    }
 
     /// <summary>Existing charges of the same category, from the first charge's month on, for the same units.</summary>
     public IReadOnlyList<FeeChargeDto> FindDuplicates(IEnumerable<FeeChargeDto> charges)

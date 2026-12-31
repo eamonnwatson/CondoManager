@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using CondoScope.Application.FeeCharges;
 using CondoScope.Application.Units;
+using CondoScope.Domain.Entities;
 using CondoScope.Domain.Enums;
 using CondoScope.Web.Components.Dialogs.Models;
 
@@ -65,5 +66,14 @@ public class RecurringFeeFormModelTests
         FeeChargeDto[] charges = [Charge(new DateOnly(2027, 1, 1), unitId: "101"), Charge(new DateOnly(2027, 1, 1), unitId: "102")];
 
         Assert.AreEqual(charges[1], CreateModel("102").FindDuplicates(charges).Single());
+    }
+
+    [TestMethod]
+    public void StartDate_ByDefault_IsAFirstOfTheMonthThatDoesNotPostStraightAway()
+    {
+        var start = new RecurringFeeFormModel().StartDate!.Value;
+
+        Assert.AreEqual(1, start.Day);
+        Assert.IsTrue(start > DateTime.Today.AddDays(RecurringFee.DaysPostedEarly));
     }
 }
