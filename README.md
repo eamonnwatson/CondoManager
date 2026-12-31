@@ -68,7 +68,20 @@ Charges are classified as:
 - **Reserve Fee** - reserve-fund assessments
 - **Other Fee** - special or miscellaneous charges
 
-A fee can apply to every unit or to one specific unit.
+A fee can apply to every unit or to one specific unit. Units that have been deleted are not charged.
+
+#### Recurring fees
+
+A recurring fee posts its charges automatically, monthly, quarterly or yearly. It has a first charge date and an optional end date. Each charge is named after its month, such as "March Condo Fees".
+
+- Charges post 7 days before they are due. They do not count towards a balance until the due date.
+- Editing a recurring fee changes future charges only. Charges already posted keep their amount.
+- The first charge date and frequency are fixed once a charge has posted.
+- Ending a recurring fee stops charges after the chosen day. An ended fee cannot be reopened.
+- Ending or deleting a recurring fee removes charges that are not due yet. Charges already due stay.
+- A posted charge that is deleted on its own is not posted again.
+
+The application checks every hour, using the server's time zone. If it was off when a charge should have posted, the charge posts at the next start.
 
 ### Payments
 
