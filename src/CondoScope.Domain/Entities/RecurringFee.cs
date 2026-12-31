@@ -79,6 +79,26 @@ public class RecurringFee : BaseAuditableEntity
         return charges;
     }
 
+    public Result Update(string description, decimal amount, ChargeCategory category, RecurrenceFrequency frequency,
+        DateOnly startDate, DateOnly? endDate, Ulid? unitId, string modifiedBy)
+    {
+        // Reopening would bill every month missed since it ended.
+        if (IsEnded)
+            return Result.Fail("This recurring fee has ended. Create a new one instead.");
+
+        if (HasPosted && (startDate != StartDate || frequency != Frequency))
+            return Result.Fail("The first charge and frequency cannot change once charges have posted. End this fee and create a new one.");
+
+        var validation = Validate(description, amount, startDate, endDate);
+        if (validation.IsFailed)
+            return validation;
+
+        SetDetails(description, amount, category, frequency, startDate, endDate, unitId);
+        LastModifiedAtUtc = DateTime.UtcNow;
+        LastModifiedBy = modifiedBy;
+        return Result.Ok();
+    }
+
     private static Result Validate(string description, decimal amount, DateOnly startDate, DateOnly? endDate)
     {
         if (string.IsNullOrWhiteSpace(description))

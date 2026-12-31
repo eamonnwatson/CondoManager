@@ -135,4 +135,54 @@ public class RecurringFeeTests
         Assert.HasCount(2, charges);
         Assert.IsTrue(fee.IsEnded);
     }
+
+    private static Result Update(RecurringFee fee, decimal amount = 275m, DateOnly? startDate = null, DateOnly? endDate = null) =>
+        fee.Update(fee.Description, amount, fee.Category, fee.Frequency, startDate ?? fee.StartDate, endDate, fee.UnitId, "test");
+
+    [TestMethod]
+    public void Update_AfterPosting_ChangesOnlyLaterCharges()
+    {
+        var fee = CreateFee();
+        var unit = CreateUnit("101");
+        var january = fee.PostDue(Jan1, [unit], "test").Single();
+
+        Assert.IsTrue(Update(fee).IsSuccess);
+        var february = fee.PostDue(Jan1.AddMonths(1), [unit], "test").Single();
+
+        Assert.AreEqual(250m, january.Amount);
+        Assert.AreEqual(275m, february.Amount);
+    }
+
+    [TestMethod]
+    public void Update_AfterPosting_RejectsNewStartDate()
+    {
+        var fee = CreateFee();
+        fee.PostDue(Jan1, [CreateUnit("101")], "test");
+
+        Assert.IsTrue(Update(fee, startDate: Jan1.AddDays(14)).IsFailed);
+        Assert.AreEqual(250m, fee.Amount);
+    }
+
+    [TestMethod]
+    public void Update_BeforePosting_AllowsNewStartDate()
+    {
+        var fee = CreateFee();
+
+        Assert.IsTrue(Update(fee, startDate: Jan1.AddMonths(1)).IsSuccess);
+        Assert.AreEqual(Jan1.AddMonths(1), fee.NextChargeDate);
+    }
+
+    [TestMethod]
+    public void Update_WithEndDateBeforeNextCharge_EndsTheFeeForGood()
+    {
+        var fee = CreateFee();
+        var unit = CreateUnit("101");
+        fee.PostDue(Jan1, [unit], "test");
+
+        Assert.IsTrue(Update(fee, endDate: new DateOnly(2027, 1, 20)).IsSuccess);
+
+        Assert.IsTrue(fee.IsEnded);
+        Assert.IsEmpty(fee.PostDue(new DateOnly(2027, 12, 31), [unit], "test"));
+        Assert.IsTrue(Update(fee, endDate: null).IsFailed);
+    }
 }
