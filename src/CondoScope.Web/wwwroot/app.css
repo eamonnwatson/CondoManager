@@ -121,3 +121,7 @@ h1:focus {
 .status-none {
     background-color: transparent;
 }
+
+.ended-row > td:not(:last-child) {
+    opacity: 0.5;
+}

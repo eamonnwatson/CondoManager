@@ -1,0 +1,58 @@
+@using CondoScope.Application.RecurringFees
+@using CondoScope.Domain.Entities
+
+<MudCard Class="mb-6">
+    <MudCardHeader Class="primary-card">
+        <CardHeaderContent>
+            <MudText Typo="Typo.h5">Recurring Fees</MudText>
+            <MudText Typo="Typo.body1">Posted automatically, @RecurringFee.DaysPostedEarly days before each due date.</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Success" OnClick="OpenCreateDialog">Add Recurring Fee</MudButton>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        @if (recurringFees.Count == 0)
+        {
+            <MudText Typo="Typo.body2">No recurring fees yet.</MudText>
+        }
+        else
+        {
+            <MudDataGrid T="RecurringFeeDto" Items="recurringFees" Elevation="0" Class="primary-table" SortMode="SortMode.None" RowClassFunc="@RowClass">
+                <Columns>
+                    <PropertyColumn Property="x => x.Description" Title="Description" />
+                    <PropertyColumn Property="x => GetCategory(x.Category)" Title="Category" />
+                    <PropertyColumn Property="@(x => x.UnitNumber ?? "All Units")" Title="Applies To" />
+                    <PropertyColumn Property="x => x.Amount" Title="Amount" Format="C2" CellClass="text-right" />
+                    <PropertyColumn Property="x => x.Frequency" Title="Frequency" />
+                    <TemplateColumn Title="Next Charge" Sortable="false" CellClass="no-wrap">
+                        <CellTemplate>
+                            @if (context.Item.NextChargeDate is { } next)
+                            {
+                                <text>@next.ToString("yyyy-MM-dd")</text>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Size="Size.Small">Ended</MudChip>
+                            }
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <PropertyColumn Property="x => x.EndDate" Title="Ends" Format="yyyy-MM-dd" CellClass="no-wrap" />
+                    <TemplateColumn Title="Actions" Sortable="false" CellClass="no-wrap">
+                        <CellTemplate>
+                            @if (!context.Item.IsEnded)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" title="Edit" aria-label="Edit" OnClick="@(() => OpenEditDialog(context.Item))" />
+                                if (context.Item.StartDate <= Today)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.EventBusy" Color="Color.Warning" Size="Size.Small" title="End this fee" aria-label="End this fee" OnClick="@(() => OpenEndDialog(context.Item))" />
+                                }
+                            }
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" title="Delete" aria-label="Delete" OnClick="@(() => DeleteRecurringFee(context.Item))" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                </Columns>
+            </MudDataGrid>
+        }
+    </MudCardContent>
+</MudCard>

@@ -24,9 +24,16 @@ public partial class FeeCharges
     [Inject] internal ISnackbar Snackbar { get; set; } = default!;
     [Inject] internal IMapper Mapper { get; set; } = default!;
 
-    private List<FeeChargeDto> feeCharges = default!;
+    private List<FeeChargeDto> feeCharges = [];
+    private bool isLoaded;
 
-    override protected async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFeeCharges();
+        isLoaded = true;
+    }
+
+    private async Task LoadFeeCharges()
     {
         var feeChargeResult = await Mediator.Send(new GetFeeChargesQuery());
         if (feeChargeResult.ShowErrorsIfFailed(Snackbar))
@@ -129,7 +136,8 @@ public partial class FeeCharges
 
     private async Task DeleteFeeCharge(FeeChargeDto feeCharge)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync("Confirm Delete", $"Are you sure you want to delete {feeCharge.Description}?", yesText: "Delete", cancelText: "Cancel");
+        var note = feeCharge.RecurringFeeId is null ? string.Empty : " The recurring fee will not post it again.";
+        var confirmed = await DialogService.ShowMessageBoxAsync("Confirm Delete", $"Are you sure you want to delete {feeCharge.Description}?{note}", yesText: "Delete", cancelText: "Cancel");
         if (confirmed != true)
             return;
 
