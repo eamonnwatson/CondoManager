@@ -24,7 +24,7 @@
 
         <MudDataGrid Items="feeCharges" Elevation="0" Class="primary-table">
             <Columns>
-                <PropertyColumn Property="x => x.DueDate" Title="Due Date" InitialSortDirection="SortDirection.Descending" />
+                <PropertyColumn Property="x => x.DueDate" Title="Due Date" InitialDirection="SortDirection.Descending" />
                 <PropertyColumn Property="x => x.Description" Title="Description">
                     <CellTemplate>
                         @context.Item.Description

@@ -15,7 +15,7 @@
 
         <MudDataGrid Items="payments" Elevation="0" Class="primary-table">
             <Columns>
-                <PropertyColumn Property="@(x => x.PaymentDate.ToString("yyyy-MM-dd"))" Title="Payment Date" SortBy="x => x.PaymentDate" InitialSortDirection="SortDirection.Descending" />
+                <PropertyColumn Property="@(x => x.PaymentDate.ToString("yyyy-MM-dd"))" Title="Payment Date" SortBy="x => x.PaymentDate" InitialDirection="SortDirection.Descending" />
                 <PropertyColumn Property="x => x.Unit.UnitNumber" Title="Unit" />
                 <PropertyColumn Property="x => x.Amount" Title="Amount" Format="C2" CellClass="text-right" />
                 <PropertyColumn Property="x => x.PaymentMethod" Title="Payment Method" />
