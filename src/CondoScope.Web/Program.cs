@@ -4,6 +4,7 @@ using CondoScope.Application.Statement.Pdf;
 using CondoScope.Application.Statement.Queries;
 using CondoScope.Persistence;
 using CondoScope.Web.Components;
+using CondoScope.Web.Infrastructure;
 using MediatR;
 using MudBlazor.Services;
 using System.Globalization;
@@ -26,6 +27,7 @@ var dbPath = Path.GetFullPath(configuredPath, AppContext.BaseDirectory);
 builder.Services.AddApplication();
 builder.Services.AddPersistence($"Data Source={dbPath}");
 builder.Services.AddMudServices();
+builder.Services.AddHostedService<RecurringFeePostingService>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
