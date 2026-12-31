@@ -311,4 +311,22 @@ public class UnitRepositoryTests
             Assert.AreEqual(unit.Id, charges["Own"].Units.Single().Id);
         }
     }
+
+    [TestMethod]
+    public async Task GetUnitsWithNoOwnersAsync_SkipsDeletedUnits()
+    {
+        var (context, connection) = CreateContext();
+        using (connection)
+        using (context)
+        {
+            context.Units.AddRange(
+                Unit.Create("101", "Address 1", true, "creator").Value,
+                Unit.Create("102", "Address 2", false, "creator").Value);
+            await context.SaveChangesAsync();
+
+            var result = await new UnitRepository(context).GetUnitsWithNoOwnersAsync(CancellationToken.None);
+
+            Assert.AreEqual("101", result.Value.Single().UnitNumber);
+        }
+    }
 }

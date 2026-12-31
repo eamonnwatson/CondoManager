@@ -113,5 +113,19 @@ public class UnitsRazorTests
         mediatorMock.Verify(m => m.Send(It.IsAny<GetUnitsQuery>(), It.IsAny<CancellationToken>()), Times.Once);
         snackbarMock.Verify(s => s.Add(errorMessage, Severity.Error, null, null), Times.Once);
     }
+
+    [TestMethod]
+    public async Task Render_HidesDeletedUnits()
+    {
+        mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetUnitsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IEnumerable<UnitDto>>(
+                [new("1", "UNIT-A", "Addr1", "", ""), new("2", "UNIT-B", "Addr2", "", "", IsActive: false)]));
+
+        var html = await PageHtml.RenderAsync<Units>(mediatorMock.Object);
+
+        Assert.Contains("UNIT-A", html);
+        Assert.DoesNotContain("UNIT-B", html);
+    }
 }
 #pragma warning restore BL0006
