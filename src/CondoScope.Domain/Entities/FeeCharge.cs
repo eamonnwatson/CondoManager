@@ -1,6 +1,7 @@
 ﻿using CondoScope.Domain.Common;
 using CondoScope.Domain.Enums;
 using FluentResults;
+using System.Globalization;
 
 namespace CondoScope.Domain.Entities;
 
@@ -28,6 +29,13 @@ public class FeeCharge : BaseAuditableEntity
     public ChargeCategory Category { get; set; }
     public ChargeScope Scope { get; set; }
     public decimal Amount { get; set; }
+
+    /// <summary>The recurring fee that posted this charge. Kept even if that recurring fee is later deleted.</summary>
+    public Ulid? RecurringFeeId { get; private set; }
+
+    /// <summary>The scheduled date this charge was posted for. Unlike DueDate, editing the charge does not move it.</summary>
+    public DateOnly? OccurrenceDate { get; private set; }
+
     public IReadOnlyCollection<Unit> Units => units.AsReadOnly();
 
     public static Result<FeeCharge> Create(decimal amount, DateOnly dueDate, string description, ChargeCategory category, ChargeScope scope,
@@ -48,6 +56,21 @@ public class FeeCharge : BaseAuditableEntity
         if (feeCharge.units.Count == 0)
             return Result.Fail("An all units fee charge must be assigned to at least one active unit.");
 
+        return feeCharge;
+    }
+
+    internal static FeeCharge CreateFromRecurring(RecurringFee recurringFee, DateOnly occurrence, IReadOnlyCollection<Unit> chargedUnits,
+        string createdBy)
+    {
+        var month = occurrence.ToString("MMMM", CultureInfo.InvariantCulture);
+        var feeCharge = new FeeCharge(recurringFee.Amount, occurrence, $"{month} {recurringFee.Description}", recurringFee.Category,
+            recurringFee.Scope, DateTime.UtcNow, createdBy)
+        {
+            RecurringFeeId = recurringFee.Id,
+            OccurrenceDate = occurrence
+        };
+
+        feeCharge.units.AddRange(chargedUnits);
         return feeCharge;
     }
 

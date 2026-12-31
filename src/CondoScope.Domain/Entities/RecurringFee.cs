@@ -62,6 +62,23 @@ public class RecurringFee : BaseAuditableEntity
         return recurringFee;
     }
 
+    /// <summary>Creates every charge due up to the given date that has not been posted yet.</summary>
+    public IReadOnlyList<FeeCharge> PostDue(DateOnly through, IReadOnlyCollection<Unit> allUnits, string postedBy)
+    {
+        var chargedUnits = allUnits.Where(u => u.IsActive && (UnitId is null || u.Id == UnitId)).ToList();
+        if (chargedUnits.Count == 0)
+            return [];
+
+        var charges = new List<FeeCharge>();
+        while (NextChargeDate is { } dueDate && dueDate <= through)
+        {
+            charges.Add(FeeCharge.CreateFromRecurring(this, dueDate, chargedUnits, postedBy));
+            PostedThrough = dueDate;
+        }
+
+        return charges;
+    }
+
     private static Result Validate(string description, decimal amount, DateOnly startDate, DateOnly? endDate)
     {
         if (string.IsNullOrWhiteSpace(description))
