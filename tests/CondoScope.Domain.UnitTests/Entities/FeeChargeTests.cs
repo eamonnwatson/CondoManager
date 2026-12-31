@@ -143,4 +143,46 @@ public class FeeChargeTests
         Assert.IsTrue(result.IsSuccess);
         Assert.AreEqual(-50m, result.Value.Amount);
     }
+
+    [TestMethod]
+    public void Create_WithAllUnits_SkipsInactiveUnits()
+    {
+        var active = CreateUnit("101");
+        var inactive = CreateUnit("102");
+        inactive.Deactivate("user");
+
+        var result = FeeCharge.Create(200m, new DateOnly(2024, 3, 1), "Common area fee", ChargeCategory.OtherFee,
+            ChargeScope.AllUnits, null, "system", [active, inactive]);
+
+        Assert.AreEqual(active, result.Value.Units.Single());
+    }
+
+    [TestMethod]
+    public void Create_WithAllUnitsWhenEveryUnitIsInactive_ReturnsFailure()
+    {
+        var inactive = CreateUnit("101");
+        inactive.Deactivate("user");
+
+        var result = FeeCharge.Create(200m, new DateOnly(2024, 3, 1), "Common area fee", ChargeCategory.OtherFee,
+            ChargeScope.AllUnits, null, "system", [inactive]);
+
+        Assert.IsTrue(result.IsFailed);
+    }
+
+    [TestMethod]
+    public void UpdateDetails_WithAllUnits_KeepsInactiveUnitsAlreadyBilledAndAddsNoOthers()
+    {
+        var active = CreateUnit("101");
+        var billed = CreateUnit("102");
+        var neverBilled = CreateUnit("103");
+        neverBilled.Deactivate("user");
+        var feeCharge = FeeCharge.Create(200m, new DateOnly(2024, 3, 1), "Fee", ChargeCategory.OtherFee,
+            ChargeScope.AllUnits, null, "system", [active, billed]).Value;
+        billed.Deactivate("user");
+
+        feeCharge.UpdateDetails(210m, feeCharge.DueDate, "Fee", feeCharge.Category, ChargeScope.AllUnits, null, "user",
+            [active, billed, neverBilled]);
+
+        CollectionAssert.AreEquivalent(new[] { active, billed }, feeCharge.Units.ToArray());
+    }
 }

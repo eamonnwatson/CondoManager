@@ -44,11 +44,9 @@ public class FeeCharge : BaseAuditableEntity
             return feeCharge;
         }
 
-        if (allUnits is null || allUnits.Count == 0)
-            return Result.Fail("An all units fee charge must be assigned to at least one unit.");
-
-        foreach (var relatedUnit in allUnits.DistinctBy(u => u.Id))
-            feeCharge.units.Add(relatedUnit);
+        feeCharge.units.AddRange((allUnits ?? []).Where(u => u.IsActive).DistinctBy(u => u.Id));
+        if (feeCharge.units.Count == 0)
+            return Result.Fail("An all units fee charge must be assigned to at least one active unit.");
 
         return feeCharge;
     }
@@ -61,13 +59,15 @@ public class FeeCharge : BaseAuditableEntity
         Category = category;
         Scope = scope;
         Amount = amount;
+
+        // Editing an old charge must not take it off a unit that was active when it was billed.
+        var alreadyBilled = units.Select(u => u.Id).ToHashSet();
         units.Clear();
 
         if (scope == ChargeScope.SpecificUnit && unit is not null)
             units.Add(unit);
         else if (scope == ChargeScope.AllUnits && allUnits is not null)
-            foreach (var relatedUnit in allUnits.DistinctBy(u => u.Id))
-                units.Add(relatedUnit);
+            units.AddRange(allUnits.Where(u => u.IsActive || alreadyBilled.Contains(u.Id)).DistinctBy(u => u.Id));
 
         LastModifiedAtUtc = DateTime.UtcNow;
         LastModifiedBy = modifiedBy;
