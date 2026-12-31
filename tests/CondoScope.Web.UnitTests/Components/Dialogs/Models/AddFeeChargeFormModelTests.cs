@@ -74,4 +74,17 @@ public class AddFeeChargeFormModelTests
 
         Assert.AreEqual(0, results.Count);
     }
+
+    [TestMethod]
+    public void FormValidation_SpecificUnitWithoutUnit_Fails()
+    {
+        // The dialog validates through Validator, which only calls Validate on an IValidatableObject.
+        var model = new AddFeeChargeFormModel { DueDate = new DateTime(2027, 1, 1), Description = "Fee", Amount = 10m, Scope = 1 };
+        var results = new List<ValidationResult>();
+
+        var isValid = Validator.TryValidateObject(model, new ValidationContext(model), results, validateAllProperties: true);
+
+        Assert.IsFalse(isValid);
+        CollectionAssert.AreEqual(new[] { nameof(AddFeeChargeFormModel.UnitId) }, results.Single().MemberNames.ToList());
+    }
 }

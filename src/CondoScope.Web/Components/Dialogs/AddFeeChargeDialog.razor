@@ -62,7 +62,8 @@
             <MudSelect Label="Select Unit"
                        Clearable="true"
                        Variant="Variant.Outlined"
-                       @bind-Value="newFeeCharge.UnitId">
+                       @bind-Value="newFeeCharge.UnitId"
+                       For="@(() => newFeeCharge.UnitId)">
 
                 @foreach (var unit in Units)
                 {
