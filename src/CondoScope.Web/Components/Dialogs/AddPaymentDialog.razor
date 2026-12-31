@@ -30,6 +30,7 @@
                           Clearable="true"
                             Variant="Variant.Outlined"
                             @bind-Value="newPayment.UnitId"
+                            For="@(() => newPayment.UnitId)"
                             Required="true"
                             Placeholder="Select Unit">
     
@@ -43,6 +44,7 @@
                        Clearable="true"
                        Variant="Variant.Outlined"
                        @bind-Value="newPayment.PaymentMethod"
+                       For="@(() => newPayment.PaymentMethod)"
                        Required="true"
                        Placeholder="Select Payment Method">
 
