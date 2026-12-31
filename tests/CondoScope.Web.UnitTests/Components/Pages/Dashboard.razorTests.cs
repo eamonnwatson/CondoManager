@@ -153,6 +153,8 @@ public class DashboardRazorTests
         {
             new("101", "Alice", CondoScope.Application.Ledger.AccountStatus.PaidInFull, 100m, 10m, 0m, 110m, 0m),
             new("102", "Bob", CondoScope.Application.Ledger.AccountStatus.Outstanding, 100m, 10m, 0m, 50m, 60m),
+            // A deleted unit still counts towards the money, but not towards the number of units.
+            new("103", "Carol", CondoScope.Application.Ledger.AccountStatus.PaidInFull, 20m, 0m, 0m, 20m, 0m, IsActive: false),
         };
 
         mediatorMock
@@ -181,10 +183,10 @@ public class DashboardRazorTests
             Times.Never);
 
         Assert.AreEqual(2, dashboard.LedgerCount);
-        Assert.AreEqual(160m, dashboard.TotalCollected);
+        Assert.AreEqual(180m, dashboard.TotalCollected);
         Assert.AreEqual(60m, dashboard.TotalFees);
-        Assert.AreEqual(160m / 220m, dashboard.CollectionPercentage);
-        CollectionAssert.AreEqual(new[] { 160m, 60m }, dashboard.ExposedChartValues);
+        Assert.AreEqual(180m / 240m, dashboard.CollectionPercentage);
+        CollectionAssert.AreEqual(new[] { 180m, 60m }, dashboard.ExposedChartValues);
     }
 
     [TestMethod]

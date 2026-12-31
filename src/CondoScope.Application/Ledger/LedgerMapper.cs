@@ -53,7 +53,8 @@ internal class LedgerMapper : IMapModule
             OtherCharges: otherCharges,
             Payments: payments,
             Balance: balance,
-            PreviousBalance: previousBalance
+            PreviousBalance: previousBalance,
+            IsActive: unit.IsActive
         );
     }
 }
