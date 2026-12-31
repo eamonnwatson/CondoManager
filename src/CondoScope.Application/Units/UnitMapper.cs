@@ -12,6 +12,7 @@ internal class UnitMapper : IMapModule
             UnitNumber: unit.UnitNumber,
             Address: unit.Address ?? string.Empty,
             CurrentOwnerId: unit.CurrentOwner?.Id.ToString() ?? string.Empty,
-            CurrentOwnerName: unit.CurrentOwner?.Name ?? string.Empty));
+            CurrentOwnerName: unit.CurrentOwner?.Name ?? string.Empty,
+            IsActive: unit.IsActive));
     }
 }

@@ -48,6 +48,18 @@ public class UnitMapperTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Map_CopiesIsActive(bool isActive)
+    {
+        var mapper = Mapper.Build(m => new UnitMapper().RegisterMaps(m));
+
+        var dto = mapper.Map<UnitDto>(Unit.Create("101", "123 Main St", isActive, "test").Value);
+
+        Assert.AreEqual(isActive, dto.IsActive);
+    }
+
+    [TestMethod]
     public void RegisterMaps_MapFunctionWithOwnerAssigned_MapsOwnerIdAndName()
     {
         // Arrange

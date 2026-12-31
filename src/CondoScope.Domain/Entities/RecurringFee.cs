@@ -4,9 +4,12 @@ using FluentResults;
 
 namespace CondoScope.Domain.Entities;
 
-/// <summary>Posts a fee charge on each due date. Changing it never changes charges already posted.</summary>
+/// <summary>Posts a fee charge for each due date. Changing it never changes charges already posted.</summary>
 public class RecurringFee : BaseAuditableEntity
 {
+    /// <summary>How long before its due date a charge is posted. It does not count towards a balance until it is due.</summary>
+    public const int DaysPostedEarly = 7;
+
     private RecurringFee()
     {
         Description = null!;
