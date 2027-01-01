@@ -48,7 +48,7 @@
                         <MudSelectItem T="string" Value="@RecurringFeeFormModel.AllUnits">All Units</MudSelectItem>
                         @foreach (var unit in Units)
                         {
-                            <MudSelectItem T="string" Value="@unit.UnitId">@unit.UnitNumber (@unit.Address)</MudSelectItem>
+                            <MudSelectItem T="string" Value="@unit.UnitId">@unit.PickerLabel()</MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>

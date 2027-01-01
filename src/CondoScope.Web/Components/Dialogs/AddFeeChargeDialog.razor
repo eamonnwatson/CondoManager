@@ -1,6 +1,7 @@
 ﻿@using CondoScope.Application.FeeCharges
 @using CondoScope.Application.Units
 @using CondoScope.Domain.Enums
+@using CondoScope.Web.Infrastructure
 <EditForm Model="@newFeeCharge" OnValidSubmit="CreateFeeCharge">
     <DataAnnotationsValidator />
     <MudDialog>
@@ -67,7 +68,7 @@
 
                 @foreach (var unit in Units)
                 {
-                    <MudSelectItem Value="@unit.UnitId">@unit.UnitNumber (@unit.Address)</MudSelectItem>
+                    <MudSelectItem Value="@unit.UnitId">@unit.PickerLabel()</MudSelectItem>
                 }
 
             </MudSelect>

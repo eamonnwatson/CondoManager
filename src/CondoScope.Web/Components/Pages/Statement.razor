@@ -1,4 +1,5 @@
 @page "/unit-statement"
+@using CondoScope.Web.Infrastructure
 
 
 <MudCard>
@@ -17,7 +18,7 @@
             <MudSelect @bind-Value="selectedUnit" @bind-Value:after="OnUnitChanged" Label="Select Unit" Variant="Variant.Outlined">
                 @foreach (var unit in units)
                 {
-                    <MudSelectItem T="string" Value="@unit.UnitId">@unit.UnitNumber (@unit.CurrentOwnerName)</MudSelectItem>
+                    <MudSelectItem T="string" Value="@unit.UnitId">@unit.PickerLabel()</MudSelectItem>
                 }
             </MudSelect>
             <YearSelect Year="selectedYear" YearChanged="OnYearChanged" Years="years" />
