@@ -58,8 +58,8 @@ Use **Transfer ownership** on the Units screen when a unit is sold. Enter the ne
 
 - Charges due before the closing date stay with the seller. Charges due on or after it go to the buyer. Nothing is prorated.
 - Payments go by their date. When a seller pays after closing, choose them under **Whose Payment**.
-- The buyer starts at zero. A seller who still owes, or has a credit, keeps their own row on the Dashboard, Accounts Receivable and Monthly Status, and their own statement.
-- Deleting the new owner undoes the transfer. A former owner cannot be deleted.
+- The buyer starts at zero. A seller who still owes, or has a credit, keeps their own row on the Dashboard and Accounts Receivable, and their own statement. Monthly Status lists them only for years in which they were charged.
+- Deleting the new owner undoes the transfer. If any payment is marked as theirs, clear **Whose Payment** on it first. A former owner cannot be deleted.
 
 ### Fee Schedule
 

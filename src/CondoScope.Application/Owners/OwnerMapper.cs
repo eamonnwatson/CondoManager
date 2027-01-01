@@ -17,7 +17,8 @@ internal class OwnerMapper : IMapModule
                 Address: unit?.Address ?? string.Empty,
                 Email: owner.Email?.ToString() ?? string.Empty,
                 PhoneNumber: owner.Phone?.ToString() ?? string.Empty,
-                EndDate: owner.UnitOwner?.EffectiveTo
+                EndDate: owner.UnitOwner?.EffectiveTo,
+                UnitId: owner.UnitOwner?.UnitId.ToString()
             );
         });
     }

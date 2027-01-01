@@ -126,6 +126,18 @@ public class Unit : BaseAuditableEntity
         if (index >= 0 && index < owners.Count - 1)
             return Result.Fail("This owner has since sold the unit. Their history has to stay, so they cannot be deleted.");
 
+        // Deleting a buyer must not quietly lose who paid: re-entering them later would hand that money to the seller.
+        var named = payments.Where(p => p.OwnerId == ownerId).OrderBy(p => p.PaymentDate).ToList();
+        if (index > 0 && named.Count > 0)
+        {
+            var list = string.Join(", ", named.Select(p => $"{p.Amount:C2} on {p.PaymentDate:yyyy-MM-dd}"));
+            return Result.Fail($"Payments are marked as this owner's ({list}). Clear Whose Payment on them on the Payments page, then delete.");
+        }
+
+        // With a single owner the mark changes nothing, so drop it rather than keep an id that points nowhere.
+        foreach (var payment in named)
+            payment.AssignToOwner(null);
+
         if (index > 0)
         {
             var previous = owners[index - 1];

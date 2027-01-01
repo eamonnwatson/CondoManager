@@ -102,7 +102,7 @@ public partial class Owners
     private async Task DeleteOwner(OwnerDto ownerDto)
     {
         var undoesTransfer = ownerDto.EndDate is null
-            && owners.Any(o => o.UnitNumber == ownerDto.UnitNumber && o.EndDate is not null);
+            && owners.Any(o => o.UnitId == ownerDto.UnitId && o.EndDate is not null);
         var message = undoesTransfer
             ? $"Delete {ownerDto.Name}? This undoes the transfer: the previous owner gets unit {ownerDto.UnitNumber} back, along with these charges and payments."
             : $"Are you sure you want to delete owner {ownerDto.Name}?";

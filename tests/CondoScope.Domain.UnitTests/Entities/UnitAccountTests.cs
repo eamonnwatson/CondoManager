@@ -105,6 +105,31 @@ public class UnitAccountTests
     }
 
     [TestMethod]
+    public void ReleaseOwner_BuyerWithPaymentsMarkedAsTheirs_IsRefusedAndNothingChanges()
+    {
+        Assign("Seller", new DateOnly(2025, 1, 1));
+        var buyer = Assign("Buyer", Closing);
+        var payment = Pay(Closing.AddDays(-5), buyer);
+
+        var result = unit.ReleaseOwner(buyer.Id, "t");
+
+        Assert.IsTrue(result.IsFailed);
+        Assert.Contains("2027-03-10", result.Errors[0].Message);
+        Assert.AreEqual(buyer.Id, payment.OwnerId);
+        Assert.AreEqual(Closing, unit.UnitOwners.Single(uo => uo.Owner.Name == "Seller").EffectiveTo);
+    }
+
+    [TestMethod]
+    public void ReleaseOwner_OnlyOwner_UnmarksTheirPayments()
+    {
+        var owner = Assign("Seller", new DateOnly(2025, 1, 1));
+        var payment = Pay(Closing, owner);
+
+        Assert.IsTrue(unit.ReleaseOwner(owner.Id, "t").IsSuccess);
+        Assert.IsNull(payment.OwnerId);
+    }
+
+    [TestMethod]
     public void ReleaseOwner_FormerOwner_IsRefused()
     {
         var seller = Assign("Seller", new DateOnly(2025, 1, 1));

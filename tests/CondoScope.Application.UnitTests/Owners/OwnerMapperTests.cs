@@ -141,5 +141,6 @@ public class OwnerMapperTests
         var mapper = Mapper.Build(m => new OwnerMapper().RegisterMaps(m));
 
         Assert.AreEqual(new DateOnly(2026, 6, 1), mapper.Map<OwnerDto>(seller).EndDate);
+        Assert.AreEqual(unit.Id.ToString(), mapper.Map<OwnerDto>(seller).UnitId);
     }
 }
