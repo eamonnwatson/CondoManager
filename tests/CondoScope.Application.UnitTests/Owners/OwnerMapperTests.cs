@@ -130,4 +130,16 @@ public class OwnerMapperTests
         Assert.AreEqual(string.Empty, dto.Email);
         Assert.AreEqual(string.Empty, dto.PhoneNumber);
     }
+
+    [TestMethod]
+    public void Map_FormerOwner_CarriesTheDateTheyLeft()
+    {
+        var unit = Unit.Create("101", "A", true, "t").Value;
+        var seller = Owner.Create("Seller", null, null, "t").Value;
+        unit.AssignOwner(seller, new DateOnly(2025, 1, 1), "t");
+        unit.AssignOwner(Owner.Create("Buyer", null, null, "t").Value, new DateOnly(2026, 6, 1), "t");
+        var mapper = Mapper.Build(m => new OwnerMapper().RegisterMaps(m));
+
+        Assert.AreEqual(new DateOnly(2026, 6, 1), mapper.Map<OwnerDto>(seller).EndDate);
+    }
 }

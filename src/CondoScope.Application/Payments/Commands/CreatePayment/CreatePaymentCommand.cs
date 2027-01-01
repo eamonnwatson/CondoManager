@@ -7,4 +7,4 @@ using System.Text;
 
 namespace CondoScope.Application.Payments.Commands.CreatePayment;
 
-public record CreatePaymentCommand(DateOnly PaymentDate, string UnitId, decimal Amount, PaymentMethod PaymentMethod, string? ReferenceNumber, string? Notes) : IRequest<Result<PaymentDto>>;
+public record CreatePaymentCommand(DateOnly PaymentDate, string UnitId, decimal Amount, PaymentMethod PaymentMethod, string? ReferenceNumber, string? Notes, string? OwnerId = null) : IRequest<Result<PaymentDto>>;

@@ -12,5 +12,5 @@ public record StatementDto(
     AccountStatus AccountStatus,
     IEnumerable<AccountActivityDto> AccountActivities,
     decimal PreviousBalance = 0m,
-    AccountActivityDto? LastPayment = null);
+    AccountActivityDto? LastPayment = null, string? OwnerId = null);
 

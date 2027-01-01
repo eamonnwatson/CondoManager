@@ -24,10 +24,10 @@ internal class StatementMapper : IMapModule
             Balance: 0
         ));
 
-        mapper.Register<Unit, StatementDto>(unit =>
+        mapper.Register<UnitAccount, StatementDto>(account =>
         {
-            var payments = mapper.Map<AccountActivityDto>(unit.Payments);
-            var feeCharges = mapper.Map<AccountActivityDto>(unit.FeeCharges);
+            var payments = mapper.Map<AccountActivityDto>(account.Payments);
+            var feeCharges = mapper.Map<AccountActivityDto>(account.FeeCharges);
 
             var today = DateOnly.FromDateTime(DateTime.Today);
 
@@ -44,14 +44,15 @@ internal class StatementMapper : IMapModule
                 .ToList();
 
             return new StatementDto(
-                UnitNumber: unit.UnitNumber,
-                OwnerName: unit.CurrentOwner?.Name ?? string.Empty,
-                Address: unit.Address,
-                EmailAddress: unit.CurrentOwner?.Email?.Value ?? string.Empty,
-                PhoneNumber: unit.CurrentOwner?.Phone?.Value ?? string.Empty,
+                UnitNumber: account.Unit.UnitNumber,
+                OwnerName: account.Owner?.Name ?? string.Empty,
+                Address: account.Unit.Address,
+                EmailAddress: account.Owner?.Email?.Value ?? string.Empty,
+                PhoneNumber: account.Owner?.Phone?.Value ?? string.Empty,
                 CurrentBalance: balance,
                 AccountStatus: balance < 0 ? AccountStatus.Credit : balance > 0 ? AccountStatus.Outstanding : AccountStatus.PaidInFull,
-                AccountActivities: accountActivitiesWithBalance
+                AccountActivities: accountActivitiesWithBalance,
+                OwnerId: account.Owner?.Id.ToString()
             );
         });
 

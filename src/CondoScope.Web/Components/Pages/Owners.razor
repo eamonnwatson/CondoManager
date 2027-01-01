@@ -15,7 +15,17 @@
 
         <MudDataGrid Items="owners" Elevation="0" Class="primary-table" SortMode="SortMode.None">
             <Columns>
-                <PropertyColumn Property="x => x.UnitNumber" Title="Unit" />
+                <TemplateColumn Title="Unit">
+                    <CellTemplate>
+                        <div>
+                        @context.Item.UnitNumber
+                        @if (context.Item.EndDate is { } end)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block">until @end.ToString("yyyy-MM-dd")</MudText>
+                        }
+                        </div>
+                    </CellTemplate>
+                </TemplateColumn>
                 <PropertyColumn Property="x => x.Name" Title="Owner" />
                 <PropertyColumn Property="x => x.Address" Title="Address" />
                 <PropertyColumn Property="x => x.Email.ToString()" Title="Email" />

@@ -160,6 +160,9 @@ namespace CondoScope.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OwnerId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly>("PaymentDate")
                         .HasColumnType("TEXT");
 

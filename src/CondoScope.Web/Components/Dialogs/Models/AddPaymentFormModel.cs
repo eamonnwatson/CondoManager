@@ -10,4 +10,5 @@ public class AddPaymentFormModel
     [Required(ErrorMessage = "Payment method is required.")] public int? PaymentMethod { get; set; }
     public string? Reference { get; set; }
     public string? Notes { get; set; }
+    public string? OwnerId { get; set; }
 }

@@ -155,6 +155,8 @@ public class DashboardRazorTests
             new("102", "Bob", CondoScope.Application.Ledger.AccountStatus.Outstanding, 100m, 10m, 0m, 50m, 60m),
             // A deleted unit still counts towards the money, but not towards the number of units.
             new("103", "Carol", CondoScope.Application.Ledger.AccountStatus.PaidInFull, 20m, 0m, 0m, 20m, 0m, IsActive: false),
+            // A former owner's row is not another unit.
+            new("101", "Zed (former)", CondoScope.Application.Ledger.AccountStatus.PaidInFull, 0m, 0m, 0m, 0m, 0m, IsOtherOwner: true),
         };
 
         mediatorMock

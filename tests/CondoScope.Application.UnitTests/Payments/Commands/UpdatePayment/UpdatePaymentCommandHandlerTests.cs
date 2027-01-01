@@ -53,4 +53,24 @@ public class UpdatePaymentCommandHandlerTests
         Assert.IsTrue(result.IsFailed);
         unitsRepositoryMock.Verify(r => r.GetAllWithCurrentOwnerAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Handle_SetsAndClearsTheOwnerAssignment()
+    {
+        var unit = Unit.Create("101", "Address", true, "System").Value;
+        var payment = Payment.Create(new DateOnly(2025, 1, 1), unit, 100m, PaymentMethod.Cash, null, null, "System").Value;
+        var ownerId = Ulid.NewUlid();
+        var command = new UpdatePaymentCommand(payment.Id.ToString(), new DateOnly(2025, 1, 1), unit.Id.ToString(), 100m, PaymentMethod.Cash, "", "", ownerId.ToString());
+        paymentRepositoryMock.Setup(r => r.GetByIdAsync(payment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok(payment));
+        unitsRepositoryMock.Setup(r => r.GetAllWithCurrentOwnerAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok<IReadOnlyList<Unit>>([unit]));
+        paymentRepositoryMock.Setup(r => r.UpdateAsync(payment, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok(payment));
+        mapperMock.Setup(m => m.Map<PaymentDto>(It.IsAny<object>())).Returns((PaymentDto)null!);
+        var handler = new UpdatePaymentCommandHandler(paymentRepositoryMock.Object, unitsRepositoryMock.Object, mapperMock.Object);
+
+        await handler.Handle(command, CancellationToken.None);
+        Assert.AreEqual(ownerId, payment.OwnerId);
+
+        await handler.Handle(command with { OwnerId = null }, CancellationToken.None);
+        Assert.IsNull(payment.OwnerId);
+    }
 }

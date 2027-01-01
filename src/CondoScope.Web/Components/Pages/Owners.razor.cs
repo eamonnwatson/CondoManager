@@ -74,22 +74,15 @@ public partial class Owners
 
     private async Task OpenEditDialog(OwnerDto ownerDto)
     {
-        var units = await Mediator.Send(new GetUnitsQuery());
-        if (units.ShowErrorsIfFailed(Snackbar))
-            return;
-
         var parameters = new DialogParameters<AddOwnerDialog>()
         {
             { nameof(AddOwnerDialog.IsEditMode), true },
             { nameof(AddOwnerDialog.Model), new AddOwnerFormModel
                 {
                     Name = ownerDto.Name,
-                    EmailAddress = ownerDto.Email,
-                    PhoneNumber = ownerDto.PhoneNumber,
-                    UnitId = units.Value.FirstOrDefault(u => u.UnitNumber == ownerDto.UnitNumber)?.UnitId,
-                    EffectiveDate = null
-                } },
-            { nameof(AddOwnerDialog.Units), units.Value.ToList() }
+                    EmailAddress = string.IsNullOrWhiteSpace(ownerDto.Email) ? null : ownerDto.Email,
+                    PhoneNumber = string.IsNullOrWhiteSpace(ownerDto.PhoneNumber) ? null : ownerDto.PhoneNumber
+                } }
         };
 
         var dialog = await DialogService.ShowAsync<AddOwnerDialog>(parameters, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small });
@@ -108,7 +101,13 @@ public partial class Owners
 
     private async Task DeleteOwner(OwnerDto ownerDto)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync("Confirm Delete", $"Are you sure you want to delete owner {ownerDto.Name}?", yesText: "Delete", cancelText: "Cancel");
+        var undoesTransfer = ownerDto.EndDate is null
+            && owners.Any(o => o.UnitNumber == ownerDto.UnitNumber && o.EndDate is not null);
+        var message = undoesTransfer
+            ? $"Delete {ownerDto.Name}? This undoes the transfer: the previous owner gets unit {ownerDto.UnitNumber} back, along with these charges and payments."
+            : $"Are you sure you want to delete owner {ownerDto.Name}?";
+
+        var confirmed = await DialogService.ShowMessageBoxAsync("Confirm Delete", message, yesText: "Delete", cancelText: "Cancel");
         if (confirmed != true)
             return;
 
@@ -116,7 +115,10 @@ public partial class Owners
         if (deleteResult.ShowErrorsIfFailed(Snackbar))
             return;
 
-        owners.Remove(ownerDto);
+        // An undone transfer changes the previous owner's row too.
+        var ownerResult = await Mediator.Send(new GetOwnersQuery());
+        if (!ownerResult.ShowErrorsIfFailed(Snackbar))
+            owners = ownerResult.Value.ToList();
     }
 
     private static string FormatPhoneNumber(string? phoneNumber)

@@ -35,7 +35,7 @@ public class GetStatementQueryHandlerTests
             .ReturnsAsync(Result.Ok(unit));
 
         _mapperMock
-            .Setup(m => m.Map<StatementDto>(unit))
+            .Setup(m => m.Map<StatementDto>(It.IsAny<UnitAccount>()))
             .Returns(expectedDto);
 
         var sut = CreateSut();
@@ -47,7 +47,7 @@ public class GetStatementQueryHandlerTests
         Assert.IsTrue(result.IsSuccess);
         Assert.AreEqual(expectedDto, result.Value);
         _unitsRepositoryMock.Verify(r => r.GetByIdWithDetailsAsync(unitId, It.IsAny<CancellationToken>()), Times.Once);
-        _mapperMock.Verify(m => m.Map<StatementDto>(unit), Times.Once);
+        _mapperMock.Verify(m => m.Map<StatementDto>(It.IsAny<UnitAccount>()), Times.Once);
     }
 
     [TestMethod]
@@ -83,5 +83,32 @@ public class GetStatementQueryHandlerTests
         // Act & Assert
         await Assert.ThrowsExactlyAsync<ArgumentException>(() => sut.Handle(request, CancellationToken.None));
         _unitsRepositoryMock.Verify(r => r.GetByIdWithDetailsAsync(It.IsAny<Ulid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Handle_WithOwnerId_MapsThatOwnersAccount()
+    {
+        var unit = CreateUnit();
+        var seller = Owner.Create("Seller", null, null, "t").Value;
+        unit.AssignOwner(seller, new DateOnly(2025, 1, 1), "t");
+        unit.AssignOwner(Owner.Create("Buyer", null, null, "t").Value, new DateOnly(2026, 6, 1), "t");
+        var expected = new StatementDto("101", "Seller", "", "", "", 0m, AccountStatus.PaidInFull, []);
+        _unitsRepositoryMock.Setup(r => r.GetByIdWithDetailsAsync(unit.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok(unit));
+        _mapperMock.Setup(m => m.Map<StatementDto>(It.Is<UnitAccount>(a => a.Owner == seller))).Returns(expected);
+
+        var result = await CreateSut().Handle(new GetStatementQuery(unit.Id.ToString(), OwnerId: seller.Id.ToString()), CancellationToken.None);
+
+        Assert.AreEqual(expected, result.Value);
+    }
+
+    [TestMethod]
+    public async Task Handle_WithOwnerWhoNeverHadTheUnit_Fails()
+    {
+        var unit = CreateUnit();
+        _unitsRepositoryMock.Setup(r => r.GetByIdWithDetailsAsync(unit.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Result.Ok(unit));
+
+        var result = await CreateSut().Handle(new GetStatementQuery(unit.Id.ToString(), OwnerId: Ulid.NewUlid().ToString()), CancellationToken.None);
+
+        Assert.IsTrue(result.IsFailed);
     }
 }

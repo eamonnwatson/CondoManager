@@ -85,4 +85,55 @@ public class Unit : BaseAuditableEntity
 
         return Result.Ok();
     }
+
+    /// <summary>
+    /// Splits charges and payments between the unit's owners, oldest first. Needs UnitOwners (with Owner),
+    /// FeeCharges and Payments loaded. A charge is the owner's if it fell due while they had the unit. A payment
+    /// goes to the owner named on it, otherwise to whoever had the unit on the payment date.
+    /// </summary>
+    public IReadOnlyList<UnitAccount> Accounts()
+    {
+        var owners = unitOwners.OrderBy(uo => uo.EffectiveFrom).ToList();
+        if (owners.Count == 0)
+            return [new UnitAccount(this, null, DateOnly.MinValue, null, [.. feeCharges], [.. payments])];
+
+        // The first owner also takes anything dated before they were entered, so no money is ever left over.
+        int IndexOn(DateOnly date) => Math.Max(0, owners.FindLastIndex(uo => uo.EffectiveFrom <= date));
+        int IndexPaidBy(Payment payment)
+        {
+            var named = owners.FindIndex(uo => uo.OwnerId == payment.OwnerId);
+            return named >= 0 ? named : IndexOn(payment.PaymentDate);
+        }
+
+        var charged = feeCharges.ToLookup(fc => IndexOn(fc.DueDate));
+        var paid = payments.ToLookup(IndexPaidBy);
+
+        return owners.Select((uo, i) => new UnitAccount(this, uo.Owner,
+                i == 0 ? DateOnly.MinValue : uo.EffectiveFrom,
+                i == owners.Count - 1 ? null : owners[i + 1].EffectiveFrom,
+                [.. charged[i]], [.. paid[i]]))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Call before deleting an owner. Deleting the latest owner undoes the transfer; an earlier owner cannot be
+    /// deleted, because their charges and payments would move to someone else.
+    /// </summary>
+    public Result ReleaseOwner(Ulid ownerId, string releasedBy)
+    {
+        var owners = unitOwners.OrderBy(uo => uo.EffectiveFrom).ToList();
+        var index = owners.FindIndex(uo => uo.OwnerId == ownerId);
+        if (index >= 0 && index < owners.Count - 1)
+            return Result.Fail("This owner has since sold the unit. Their history has to stay, so they cannot be deleted.");
+
+        if (index > 0)
+        {
+            var previous = owners[index - 1];
+            previous.EffectiveTo = null;
+            previous.LastModifiedBy = releasedBy;
+            previous.LastModifiedAtUtc = DateTime.UtcNow;
+        }
+
+        return Result.Ok();
+    }
 }

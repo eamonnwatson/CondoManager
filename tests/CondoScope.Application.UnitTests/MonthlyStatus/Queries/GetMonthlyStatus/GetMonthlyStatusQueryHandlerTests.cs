@@ -40,7 +40,7 @@ public class GetMonthlyStatusQueryHandlerTests
         var mappedDtos = new List<OwnerMonthlyStatusDto> { dto1, dto2 };
 
         mapperMock
-            .Setup(m => m.Map<OwnerMonthlyStatusDto>((System.Collections.IEnumerable)units))
+            .Setup(m => m.Map<OwnerMonthlyStatusDto>(It.IsAny<System.Collections.IEnumerable>()))
             .Returns(mappedDtos);
 
         // Act
@@ -50,7 +50,7 @@ public class GetMonthlyStatusQueryHandlerTests
         Assert.IsTrue(result.IsSuccess);
         CollectionAssert.AreEqual(new[] { dto1, dto2 }, result.Value.ToList());
         unitsRepositoryMock.Verify(r => r.GetAllWithDetailsAsync(cancellationToken), Times.Once);
-        mapperMock.Verify(m => m.Map<OwnerMonthlyStatusDto>((System.Collections.IEnumerable)units), Times.Once);
+        mapperMock.Verify(m => m.Map<OwnerMonthlyStatusDto>(It.IsAny<System.Collections.IEnumerable>()), Times.Once);
     }
 
     [TestMethod]
@@ -66,7 +66,7 @@ public class GetMonthlyStatusQueryHandlerTests
             .ReturnsAsync(Result.Ok<IReadOnlyList<Unit>>(units));
 
         mapperMock
-            .Setup(m => m.Map<OwnerMonthlyStatusDto>((System.Collections.IEnumerable)units))
+            .Setup(m => m.Map<OwnerMonthlyStatusDto>(It.IsAny<System.Collections.IEnumerable>()))
             .Returns(new List<OwnerMonthlyStatusDto>());
 
         // Act
@@ -76,6 +76,6 @@ public class GetMonthlyStatusQueryHandlerTests
         Assert.IsTrue(result.IsSuccess);
         Assert.AreEqual(0, result.Value.Count());
         unitsRepositoryMock.Verify(r => r.GetAllWithDetailsAsync(cancellationToken), Times.Once);
-        mapperMock.Verify(m => m.Map<OwnerMonthlyStatusDto>((System.Collections.IEnumerable)units), Times.Once);
+        mapperMock.Verify(m => m.Map<OwnerMonthlyStatusDto>(It.IsAny<System.Collections.IEnumerable>()), Times.Once);
     }
 }

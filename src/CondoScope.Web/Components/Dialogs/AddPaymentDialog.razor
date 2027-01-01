@@ -1,4 +1,5 @@
-﻿@using CondoScope.Application.FeeCharges
+﻿@using CondoScope.Application.Units.Queries.GetUnitAccounts
+@using CondoScope.Application.FeeCharges
 @using CondoScope.Application.Units
 @using CondoScope.Domain.Enums
 @using CondoScope.Web.Infrastructure
@@ -31,6 +32,7 @@
                           Clearable="true"
                             Variant="Variant.Outlined"
                             @bind-Value="newPayment.UnitId"
+                            @bind-Value:after="() => newPayment.OwnerId = null"
                             For="@(() => newPayment.UnitId)"
                             Required="true"
                             Placeholder="Select Unit">
@@ -40,6 +42,22 @@
                       <MudSelectItem Value="@unit.UnitId">@unit.PickerLabel()</MudSelectItem>
                  }
             </MudSelect>
+
+            @if (UnitOwners.Count > 1)
+            {
+                <MudSelect T="string"
+                           Label="Whose Payment"
+                           Clearable="true"
+                           Variant="Variant.Outlined"
+                           @bind-Value="newPayment.OwnerId"
+                           Placeholder="Go by payment date"
+                           HelperText="Leave empty to go by the payment date. Pick a former owner when they pay after selling.">
+                    @foreach (var account in UnitOwners)
+                    {
+                        <MudSelectItem T="string" Value="@account.OwnerId">@account.AccountLabel()</MudSelectItem>
+                    }
+                </MudSelect>
+            }
 
             <MudSelect Label="Payment Method"
                        Clearable="true"
@@ -88,6 +106,9 @@
     [Parameter] public AddPaymentFormModel Model { get; set; } = new();
 
     protected override void OnParametersSet() => newPayment = Model;
+
+    [Parameter] public IEnumerable<UnitAccountDto> Accounts { get; set; } = [];
+    private List<UnitAccountDto> UnitOwners => Accounts.Where(a => a.UnitId == newPayment.UnitId).ToList();
 
     private void CreatePayment()
     {

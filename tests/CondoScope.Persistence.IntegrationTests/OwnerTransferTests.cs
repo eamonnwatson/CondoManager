@@ -62,4 +62,28 @@ public class OwnerTransferTests
             Assert.AreEqual("Buyer", LoadUnit(context).CurrentOwner!.Name);
         }
     }
+
+    [TestMethod]
+    public async Task DeletingTheBuyer_GivesTheUnitBackToTheSeller()
+    {
+        var (context, connection) = SqliteTestDbContextFactory.Create();
+        using (connection)
+        using (context)
+        {
+            AddSellersUnit(context);
+            var buyerId = (await SellAsync(context)).Id;
+
+            // Same order as DeleteOwnerCommandHandler: load the owner, release, then delete.
+            var buyer = context.Owners.Include(o => o.UnitOwner).Single(o => o.Id == buyerId);
+            Assert.IsTrue(LoadUnit(context).ReleaseOwner(buyer.Id, "t").IsSuccess);
+            context.Remove(buyer.UnitOwner!);
+            context.Remove(buyer);
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+
+            var unit = LoadUnit(context);
+            Assert.AreEqual("Seller", unit.CurrentOwner!.Name);
+            Assert.IsNull(unit.UnitOwners.Single().EffectiveTo);
+        }
+    }
 }

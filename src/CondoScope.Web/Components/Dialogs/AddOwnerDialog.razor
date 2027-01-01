@@ -1,53 +1,72 @@
 ﻿@using CondoScope.Application.Units
+@using CondoScope.Application.Units.Queries.GetUnitAccounts
 <EditForm Model="@newOwner" OnValidSubmit="CreateOwner">
     <DataAnnotationsValidator />
     <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">@(IsEditMode ? "Edit Owner" : "Add Owner")</MudText>
+        <MudText Typo="Typo.h6">@Title</MudText>
     </TitleContent>
     <DialogContent>
 
-            <MudTextField Label="Name" 
-                          @bind-Value="newOwner.Name" 
-                          Variant="Variant.Outlined" 
-                          For="@(() => newOwner.Name)" />
-
-            <MudTextField Label="Email Address" 
-                          InputType="InputType.Email"
-                          @bind-Value="newOwner.EmailAddress" 
-                          Variant="Variant.Outlined" 
-                          For="@(() => newOwner.EmailAddress)" />
-
-            <MudTextField Label="Phone Number" 
-                          Mask="@(new PatternMask("(000) 000-0000"))"
-                          InputType="InputType.Telephone"
-                          @bind-Value="newOwner.PhoneNumber" 
-                          Variant="Variant.Outlined" 
-                          For="@(() => newOwner.PhoneNumber)" />
-
-            <MudSelect Label="Select Unit" 
-                       Clearable="true" 
-                       Variant="Variant.Outlined" 
-                       @bind-Value="newOwner.UnitId">
-
-            @foreach (var unit in Units)
+            @if (Seller is not null)
             {
-                <MudSelectItem Value="@unit.UnitId">@unit.UnitNumber (@unit.Address)</MudSelectItem>
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+                    @if (newOwner.EffectiveDate is { } closing)
+                    {
+                        @($"{Seller.OwnerName} {Money(Seller.BalanceBefore(DateOnly.FromDateTime(closing)))} at closing, and keeps that. Charges due from {closing:yyyy-MM-dd} go to the new owner.")
+                    }
+                    else
+                    {
+                        @($"Pick the closing date to see what {Seller.OwnerName} keeps.")
+                    }
+                </MudAlert>
             }
 
-            </MudSelect>
+            <MudTextField Label="Name"
+                          @bind-Value="newOwner.Name"
+                          Variant="Variant.Outlined"
+                          For="@(() => newOwner.Name)" />
 
-            <MudDatePicker Label="Effective Date" 
-                           @bind-Date="newOwner.EffectiveDate" 
+            <MudTextField Label="Email Address"
+                          InputType="InputType.Email"
+                          @bind-Value="newOwner.EmailAddress"
+                          Variant="Variant.Outlined"
+                          For="@(() => newOwner.EmailAddress)" />
+
+            <MudTextField Label="Phone Number"
+                          Mask="@(new PatternMask("(000) 000-0000"))"
+                          InputType="InputType.Telephone"
+                          @bind-Value="newOwner.PhoneNumber"
+                          Variant="Variant.Outlined"
+                          For="@(() => newOwner.PhoneNumber)" />
+
+            @if (!IsEditMode && TransferOf is null)
+            {
+                <MudSelect Label="Select Unit"
+                           Clearable="true"
                            Variant="Variant.Outlined"
-                           IsDateDisabledFunc="(date) => date > DateTime.Today"
-                           DateFormat="yyyy-MM-dd" 
-                           For="@(() => newOwner.EffectiveDate)"
-                           Required="@(!string.IsNullOrWhiteSpace(newOwner.UnitId))" />
+                           @bind-Value="newOwner.UnitId">
+                    @foreach (var unit in Units)
+                    {
+                        <MudSelectItem Value="@unit.UnitId">@unit.UnitNumber (@unit.Address)</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+
+            @if (!IsEditMode)
+            {
+                <MudDatePicker Label="@(TransferOf is null ? "Effective Date" : "Closing Date")"
+                               @bind-Date="newOwner.EffectiveDate"
+                               Variant="Variant.Outlined"
+                               IsDateDisabledFunc="(date) => date > DateTime.Today"
+                               DateFormat="yyyy-MM-dd"
+                               For="@(() => newOwner.EffectiveDate)"
+                               Required="@(!string.IsNullOrWhiteSpace(newOwner.UnitId))" />
+            }
 
     </DialogContent>
     <DialogActions>
-        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@(IsEditMode ? "Save" : "Add")</MudButton>
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">@(IsEditMode ? "Save" : TransferOf is null ? "Add" : "Transfer")</MudButton>
         <MudButton Variant="Variant.Text" Color="Color.Secondary" OnClick="Cancel">Cancel</MudButton>
     </DialogActions>
 </MudDialog>
@@ -59,8 +78,17 @@
     [Parameter] public IEnumerable<UnitDto> Units { get; set; } = [];
     [Parameter] public bool IsEditMode { get; set; }
     [Parameter] public AddOwnerFormModel Model { get; set; } = new();
+    [Parameter] public UnitDto? TransferOf { get; set; }
+    [Parameter] public UnitAccountDto? Seller { get; set; }
 
     private AddOwnerFormModel newOwner = new AddOwnerFormModel();
+
+    private string Title => IsEditMode ? "Edit Owner" : TransferOf is null ? "Add Owner" : $"Transfer Unit {TransferOf.UnitNumber}";
+
+    private static string Money(decimal balance) =>
+        balance > 0 ? $"owes {balance:C2}"
+        : balance < 0 ? $"has a credit of {-balance:C2}"
+        : "owes nothing";
 
     protected override void OnParametersSet() => newOwner = Model;
 

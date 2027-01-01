@@ -30,6 +30,14 @@ public class Payment : BaseAuditableEntity
     public string? Notes { get; set; }
     public Unit Unit { get; set; } = null!;
 
+    /// <summary>
+    /// The owner this money belongs to, when that is not simply whoever had the unit on PaymentDate
+    /// (a seller settling up after closing). Null means go by the date.
+    /// </summary>
+    public Ulid? OwnerId { get; private set; }
+
+    public void AssignToOwner(Ulid? ownerId) => OwnerId = ownerId;
+
     public static Result<Payment> Create(DateOnly paymentDate, Unit unit, decimal amount, PaymentMethod method, string? reference, string? notes,
                                          string createdBy)
     {

@@ -50,14 +50,14 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-app.MapGet("/statement-pdf/{unitId}", async (string unitId, int? year, IMediator mediator, IStatementPdfGenerator pdfGenerator) =>
+app.MapGet("/statement-pdf/{unitId}", async (string unitId, int? year, string? owner, IMediator mediator, IStatementPdfGenerator pdfGenerator) =>
 {
     var today = DateOnly.FromDateTime(DateTime.Today);
     var reportYear = year ?? today.Year;
     if (reportYear < 1 || reportYear > today.Year)
         return Results.BadRequest("Invalid statement year.");
 
-    var statementResult = await mediator.Send(new GetStatementQuery(unitId, reportYear));
+    var statementResult = await mediator.Send(new GetStatementQuery(unitId, reportYear, owner));
     if (statementResult.IsFailed)
         return Results.NotFound();
 
