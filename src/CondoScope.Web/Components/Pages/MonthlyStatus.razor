@@ -3,13 +3,18 @@
 <MudCard>
     <MudCardHeader Class="primary-card">
         <CardHeaderContent>
-            <MudText Typo="Typo.h4">Monthly Status</MudText>
-            <MudText Typo="Typo.body1">Payment status for each owner across the @selectedYear calendar year.</MudText>
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <div>
+                    <MudText Typo="Typo.h4">Monthly Status</MudText>
+                    <MudText Typo="Typo.body1">Payment status for each owner across the @selectedYear calendar year.</MudText>
+                </div>
+                <div>
+                    <YearSelect Year="selectedYear" YearChanged="OnYearChanged" Years="years" />
+                </div>
+            </MudStack>
         </CardHeaderContent>
     </MudCardHeader>
     <MudCardContent>
-
-        <YearSelect Year="selectedYear" YearChanged="OnYearChanged" Years="years" />
 
         <div class="d-flex align-center mb-4" style="gap: 16px;">
             <div class="d-flex align-center" style="gap: 6px;">
