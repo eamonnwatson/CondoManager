@@ -36,7 +36,7 @@
     
                  @foreach (var unit in Units)
                  {
-                      <MudSelectItem Value="@unit.UnitId">@unit.UnitNumber</MudSelectItem>
+                      <MudSelectItem Value="@unit.UnitId">@UnitLabel(unit)</MudSelectItem>
                  }
             </MudSelect>
 
@@ -87,6 +87,9 @@
     [Parameter] public AddPaymentFormModel Model { get; set; } = new();
 
     protected override void OnParametersSet() => newPayment = Model;
+
+    private static string UnitLabel(UnitDto unit) =>
+        string.IsNullOrWhiteSpace(unit.CurrentOwnerName) ? unit.UnitNumber : $"{unit.UnitNumber} ({unit.CurrentOwnerName})";
 
     private void CreatePayment()
     {
