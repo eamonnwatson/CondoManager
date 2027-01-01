@@ -1,6 +1,6 @@
 @if (Years.Count > 0)
 {
-    <MudSelect T="int" Value="Year" ValueChanged="YearChanged" Label="Year" Variant="Variant.Outlined" Style="max-width: 160px">
+    <MudSelect T="int" Value="Year" ValueChanged="YearChanged" Label="Year" Variant="Variant.Outlined" Style="width: 160px">
         @foreach (var year in Years)
         {
             <MudSelectItem T="int" Value="@year">@year</MudSelectItem>

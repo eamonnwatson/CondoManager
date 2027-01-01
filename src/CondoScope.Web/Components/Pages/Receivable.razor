@@ -3,13 +3,18 @@
 <MudCard>
     <MudCardHeader Class="primary-card">
         <CardHeaderContent>
-            <MudText Typo="Typo.h4">Accounts Receivable</MudText>
-            <MudText Typo="Typo.body1">Review owner balances, payments, and outstanding amounts.</MudText>
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <div>
+                    <MudText Typo="Typo.h4">Accounts Receivable</MudText>
+                    <MudText Typo="Typo.body1">Review owner balances, payments, and outstanding amounts.</MudText>
+                </div>
+                <div>
+                    <YearSelect Year="selectedYear" YearChanged="OnYearChanged" Years="years" />
+                </div>
+            </MudStack>
         </CardHeaderContent>
     </MudCardHeader>
     <MudCardContent>
-
-        <YearSelect Year="selectedYear" YearChanged="OnYearChanged" Years="years" />
 
         <MudDataGrid Items="ledger" Elevation="0" Class="primary-table" Dense="true">
             <Columns>
