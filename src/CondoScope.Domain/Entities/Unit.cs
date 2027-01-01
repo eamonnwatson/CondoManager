@@ -27,7 +27,9 @@ public class Unit : BaseAuditableEntity
 
     private readonly List<UnitOwner> unitOwners = [];
     public IReadOnlyCollection<UnitOwner> UnitOwners => unitOwners.AsReadOnly();
-    public Owner? CurrentOwner => unitOwners.LastOrDefault()?.Owner;
+    // EF fills the list in load order, not date order, so the last item is not necessarily the newest.
+    private UnitOwner? LatestOwnership => unitOwners.MaxBy(uo => uo.EffectiveFrom);
+    public Owner? CurrentOwner => LatestOwnership?.Owner;
 
     private readonly List<Payment> payments = [];
     public IReadOnlyCollection<Payment> Payments => payments.AsReadOnly();
@@ -64,9 +66,8 @@ public class Unit : BaseAuditableEntity
         if (owner.UnitOwner is not null && owner.UnitOwner.UnitId != Id)
             return Result.Fail(new OwnerAlreadyAssigned(owner.Id, owner.UnitOwner.UnitId));
 
-        if (unitOwners.Count > 0)
+        if (LatestOwnership is { } lastOwner)
         {
-            var lastOwner = unitOwners[^1];
             if (lastOwner.EffectiveFrom >= effectiveDate)
                 return Result.Fail(new InvalidEffectiveDate(effectiveDate));
 
