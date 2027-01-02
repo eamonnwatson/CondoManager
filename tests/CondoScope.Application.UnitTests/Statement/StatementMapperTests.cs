@@ -25,7 +25,7 @@ public class StatementMapperTests
         Assert.AreEqual(3, recordingMapper.Registrations.Count);
         Assert.AreEqual((typeof(Payment), typeof(AccountActivityDto)), recordingMapper.Registrations[0]);
         Assert.AreEqual((typeof(FeeCharge), typeof(AccountActivityDto)), recordingMapper.Registrations[1]);
-        Assert.AreEqual((typeof(Unit), typeof(StatementDto)), recordingMapper.Registrations[2]);
+        Assert.AreEqual((typeof(UnitAccount), typeof(StatementDto)), recordingMapper.Registrations[2]);
     }
 
     [TestMethod]
@@ -85,7 +85,7 @@ public class StatementMapperTests
         var unit = CreateUnit("303", "789 Pine Rd");
 
         // Act
-        var dto = recordingMapper.Map<CondoScope.Application.Statement.StatementDto>(unit);
+        var dto = recordingMapper.Map<CondoScope.Application.Statement.StatementDto>(unit.Accounts().Single());
 
         // Assert
         Assert.AreEqual("303", dto.UnitNumber);
@@ -113,7 +113,7 @@ public class StatementMapperTests
         unit.AssignOwner(owner, DateOnly.FromDateTime(DateTime.UtcNow), "tester");
 
         // Act
-        var dto = recordingMapper.Map<CondoScope.Application.Statement.StatementDto>(unit);
+        var dto = recordingMapper.Map<CondoScope.Application.Statement.StatementDto>(unit.Accounts().Single());
 
         // Assert
         Assert.AreEqual("John Smith", dto.OwnerName);
@@ -134,7 +134,7 @@ public class StatementMapperTests
         unit.AssignOwner(owner, DateOnly.FromDateTime(DateTime.UtcNow), "tester");
 
         // Act
-        var dto = recordingMapper.Map<CondoScope.Application.Statement.StatementDto>(unit);
+        var dto = recordingMapper.Map<CondoScope.Application.Statement.StatementDto>(unit.Accounts().Single());
 
         // Assert
         Assert.AreEqual("Jane Doe", dto.OwnerName);
@@ -156,7 +156,7 @@ public class StatementMapperTests
         var unit = CreateUnit("601", "1 Filter Ln");
 
         // Act
-        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit);
+        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit.Accounts().Single());
 
         // Assert
         var activities = dto.AccountActivities.ToList();
@@ -181,7 +181,7 @@ public class StatementMapperTests
         var unit = CreateUnit("602", "2 Order Ln");
 
         // Act
-        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit);
+        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit.Accounts().Single());
 
         // Assert
         var activities = dto.AccountActivities.ToList();
@@ -208,7 +208,7 @@ public class StatementMapperTests
         var unit = CreateUnit("603", "3 Date Ln");
 
         // Act
-        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit);
+        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit.Accounts().Single());
 
         // Assert
         var activities = dto.AccountActivities.ToList();
@@ -235,7 +235,7 @@ public class StatementMapperTests
         var unit = CreateUnit("604", "4 Credit Ln");
 
         // Act
-        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit);
+        var dto = sequencedMapper.Map<CondoScope.Application.Statement.StatementDto>(unit.Accounts().Single());
 
         // Assert
         Assert.AreEqual(-150m, dto.CurrentBalance);

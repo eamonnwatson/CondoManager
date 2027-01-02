@@ -1,3 +1,4 @@
+using CondoScope.Application.Common;
 using CondoScope.Application.Common.Mapping;
 using CondoScope.Domain.Entities;
 
@@ -9,24 +10,34 @@ internal class MonthlyStatusMapper : IMapModule
 
     public void RegisterMaps(IMapper mapper)
     {
-        mapper.Register<Unit, OwnerMonthlyStatusDto>(MapUnitToMonthlyStatus);
+        mapper.Register<UnitAccount, OwnerMonthlyStatusDto>(MapAccountToMonthlyStatus);
     }
 
-    private static OwnerMonthlyStatusDto MapUnitToMonthlyStatus(Unit unit)
+    private static OwnerMonthlyStatusDto MapAccountToMonthlyStatus(UnitAccount account)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        return ForYear(unit, today.Year, today);
+        return ForYear(account, today.Year, today);
     }
 
-    internal static OwnerMonthlyStatusDto ForYear(Unit unit, int year, DateOnly today)
+    /// <summary>One row per account. Someone other than the holder only gets a row if they were charged that year.</summary>
+    internal static List<OwnerMonthlyStatusDto> ForYear(IEnumerable<UnitAccount> accounts, int year, DateOnly today)
+    {
+        var asOf = ReportingYear.AsOf(year, today);
+        return accounts
+            .Where(a => a.Covers(asOf) || a.FeeCharges.Any(fc => fc.DueDate.Year == year))
+            .Select(a => ForYear(a, year, today))
+            .ToList();
+    }
+
+    internal static OwnerMonthlyStatusDto ForYear(UnitAccount account, int year, DateOnly today)
     {
         // Post-dated payments do not settle anything until their date arrives.
-        var received = unit.Payments.Where(p => p.PaymentDate <= today);
-        var monthStatuses = ComputeMonthStatuses(unit.FeeCharges, received, year, today);
+        var received = account.Payments.Where(p => p.PaymentDate <= today);
+        var monthStatuses = ComputeMonthStatuses(account.FeeCharges, received, year, today);
 
         return new OwnerMonthlyStatusDto(
-            UnitNumber: unit.UnitNumber,
-            OwnerName: unit.CurrentOwner?.Name ?? "N/A",
+            UnitNumber: account.Unit.UnitNumber,
+            OwnerName: account.OwnerLabel(),
             MonthStatuses: monthStatuses);
     }
 

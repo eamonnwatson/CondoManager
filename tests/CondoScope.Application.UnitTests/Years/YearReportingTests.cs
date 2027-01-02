@@ -35,7 +35,7 @@ public class YearReportingTests
             [(new DateOnly(2026, 12, 31), charged), (new DateOnly(2027, 1, 1), 100m)],
             [(new DateOnly(2026, 12, 31), paid)]);
 
-        var result = LedgerMapper.ForYear(unit, 2027, Today);
+        var result = LedgerMapper.ForYear(unit.Accounts().Single(), 2027, Today);
 
         Assert.AreEqual(carried, result.PreviousBalance);
         Assert.AreEqual(100m, result.CondoFees);
@@ -48,7 +48,7 @@ public class YearReportingTests
     {
         var unit = UnitWith([(new DateOnly(2026, 6, 1), 100m)], [(new DateOnly(2027, 1, 1), 100m)]);
 
-        Assert.AreEqual(100m, LedgerMapper.ForYear(unit, 2026, Today).Balance);
+        Assert.AreEqual(100m, LedgerMapper.ForYear(unit.Accounts().Single(), 2026, Today).Balance);
     }
 
     [TestMethod]
@@ -56,7 +56,7 @@ public class YearReportingTests
     {
         var unit = UnitWith([(new DateOnly(2027, 1, 1), 100m)], [(Today.AddDays(1), 100m)]);
 
-        var result = LedgerMapper.ForYear(unit, 2027, Today);
+        var result = LedgerMapper.ForYear(unit.Accounts().Single(), 2027, Today);
 
         Assert.AreEqual(0m, result.Payments);
         Assert.AreEqual(100m, result.Balance);
@@ -68,8 +68,8 @@ public class YearReportingTests
         var future = UnitWith([(new DateOnly(2027, 3, 1), 100m)], [(Today.AddDays(1), 100m)]);
         var late = UnitWith([(new DateOnly(2026, 12, 1), 100m)], [(new DateOnly(2027, 1, 20), 100m)]);
 
-        Assert.AreEqual(MonthlyPaymentStatus.NotPaid, MonthlyStatusMapper.ForYear(future, 2027, Today).MonthStatuses[2]);
-        Assert.AreEqual(MonthlyPaymentStatus.Late, MonthlyStatusMapper.ForYear(late, 2026, Today).MonthStatuses[11]);
+        Assert.AreEqual(MonthlyPaymentStatus.NotPaid, MonthlyStatusMapper.ForYear(future.Accounts().Single(), 2027, Today).MonthStatuses[2]);
+        Assert.AreEqual(MonthlyPaymentStatus.Late, MonthlyStatusMapper.ForYear(late.Accounts().Single(), 2026, Today).MonthStatuses[11]);
     }
 
     private static StatementDto History(params AccountActivityDto[] activities) =>

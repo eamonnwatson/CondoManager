@@ -52,6 +52,15 @@ The Owners screen stores contact and unit-assignment information, including:
 
 Owners can be assigned to units and their details can be maintained over time. Unit ownership history and current ownership are handled through unit-owner associations.
 
+### Changing owners
+
+Use **Transfer ownership** on the Units screen when a unit is sold. Enter the new owner and the closing date.
+
+- Charges due before the closing date stay with the seller. Charges due on or after it go to the buyer. Nothing is prorated.
+- Payments go by their date. When a seller pays after closing, choose them under **Whose Payment**.
+- The buyer starts at zero. A seller who still owes, or has a credit, keeps their own row on the Dashboard and Accounts Receivable, and their own statement. Monthly Status lists them only for years in which they were charged.
+- Deleting the new owner undoes the transfer. If any payment is marked as theirs, clear **Whose Payment** on it first. A former owner cannot be deleted.
+
 ### Fee Schedule
 
 The Fee Schedule records charges that become part of a unit's account. A charge includes:

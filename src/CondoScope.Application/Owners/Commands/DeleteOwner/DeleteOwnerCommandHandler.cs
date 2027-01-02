@@ -4,7 +4,8 @@ using MediatR;
 
 namespace CondoScope.Application.Owners.Commands;
 
-internal class DeleteOwnerCommandHandler(IOwnersRepository ownersRepository) : IRequestHandler<DeleteOwnerCommand, Result>
+internal class DeleteOwnerCommandHandler(IOwnersRepository ownersRepository, IUnitsRepository unitsRepository)
+    : IRequestHandler<DeleteOwnerCommand, Result>
 {
     public async Task<Result> Handle(DeleteOwnerCommand request, CancellationToken cancellationToken)
     {
@@ -15,6 +16,18 @@ internal class DeleteOwnerCommandHandler(IOwnersRepository ownersRepository) : I
         if (ownerResult.IsFailed)
             return Result.Fail(ownerResult.Errors);
 
-        return await ownersRepository.DeleteAsync(ownerResult.Value, cancellationToken);
+        var owner = ownerResult.Value;
+        if (owner.UnitOwner is { } ownership)
+        {
+            var unitResult = await unitsRepository.GetByIdWithDetailsAsync(ownership.UnitId, cancellationToken);
+            if (unitResult.IsFailed)
+                return Result.Fail(unitResult.Errors);
+
+            var released = unitResult.Value.ReleaseOwner(owner.Id, "System");
+            if (released.IsFailed)
+                return released;
+        }
+
+        return await ownersRepository.DeleteAsync(owner, cancellationToken);
     }
 }

@@ -10,7 +10,11 @@ internal class GetLedgerQueryHandler(IUnitsRepository unitsRepository, IMapper m
 {
     public async Task<Result<IEnumerable<LedgerDTO>>> Handle(GetLedgerQuery request, CancellationToken cancellationToken) =>
         await unitsRepository.GetAllWithDetailsAsync(cancellationToken)
-            .Map(units => request.Year is { } year
-                ? units.Select(unit => LedgerMapper.ForYear(unit, year, DateOnly.FromDateTime(DateTime.Today))).ToList()
-                : mapper.Map<LedgerDTO>(units));
+            .Map(units =>
+            {
+                var accounts = units.SelectMany(u => u.Accounts()).ToList();
+                return request.Year is { } year
+                    ? LedgerMapper.ForYear(accounts, year, DateOnly.FromDateTime(DateTime.Today))
+                    : mapper.Map<LedgerDTO>(accounts);
+            });
 }

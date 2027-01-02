@@ -127,5 +127,17 @@ public class UnitsRazorTests
         Assert.Contains("UNIT-A", html);
         Assert.DoesNotContain("UNIT-B", html);
     }
+
+    [TestMethod]
+    public async Task Render_OffersToTransferAUnit()
+    {
+        mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetUnitsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IEnumerable<UnitDto>>([new("1", "UNIT-A", "Addr1", "2", "Owner One")]));
+
+        var html = await PageHtml.RenderAsync<Units>(mediatorMock.Object);
+
+        Assert.Contains("Transfer ownership", html);
+    }
 }
 #pragma warning restore BL0006

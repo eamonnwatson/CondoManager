@@ -17,7 +17,7 @@ internal class PaymentMapper : IMapModule
             Amount: payment.Amount,
             PaymentMethod: payment.Method,
             Reference: payment.Reference ?? string.Empty,
-            Notes: payment.Notes ?? string.Empty));
+            Notes: payment.Notes ?? string.Empty, OwnerId: payment.OwnerId?.ToString()));
 
         mapper.Register<PaymentMethod, string>(method => method switch
             {

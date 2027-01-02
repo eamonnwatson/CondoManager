@@ -9,7 +9,7 @@ internal class LedgerMapper : IMapModule
 {
     public void RegisterMaps(IMapper mapper)
     {
-        mapper.Register<Unit, LedgerDTO>(MapUnitDetailsToLedger);
+        mapper.Register<UnitAccount, LedgerDTO>(MapAccountToLedger);
 
         mapper.Register<AccountStatus, string>(status => status switch
         {
@@ -21,32 +21,45 @@ internal class LedgerMapper : IMapModule
 
     }
 
-    private static LedgerDTO MapUnitDetailsToLedger(Unit unit)
+    private static LedgerDTO MapAccountToLedger(UnitAccount account) =>
+        Build(account, DateOnly.MinValue, DateOnly.FromDateTime(DateTime.Today)) with { IsOtherOwner = !account.IsCurrent };
+
+    internal static LedgerDTO ForYear(UnitAccount account, int year, DateOnly today) =>
+        Build(account, ReportingYear.Start(year), ReportingYear.AsOf(year, today));
+
+    /// <summary>
+    /// One row per account. Whoever had the unit at the end of the period always gets a row;
+    /// other owners (a seller still owing, say) only when there is money in theirs.
+    /// </summary>
+    internal static List<LedgerDTO> ForYear(IEnumerable<UnitAccount> accounts, int year, DateOnly today)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        return Build(unit, DateOnly.MinValue, today);
+        var asOf = ReportingYear.AsOf(year, today);
+        return accounts
+            .Select(account => ForYear(account, year, today) with { IsOtherOwner = !account.Covers(asOf) })
+            .Where(row => !row.IsOtherOwner || HasMoney(row))
+            .ToList();
     }
 
-    internal static LedgerDTO ForYear(Unit unit, int year, DateOnly today) =>
-        Build(unit, ReportingYear.Start(year), ReportingYear.AsOf(year, today));
+    private static bool HasMoney(LedgerDTO row) =>
+        row.PreviousBalance != 0 || row.CondoFees != 0 || row.ReserveFund != 0 || row.OtherCharges != 0 || row.Payments != 0;
 
-    private static LedgerDTO Build(Unit unit, DateOnly periodStart, DateOnly asOf)
+    private static LedgerDTO Build(UnitAccount account, DateOnly periodStart, DateOnly asOf)
     {
         var previousBalance =
-            unit.FeeCharges.Where(fc => fc.DueDate < periodStart).Sum(fc => fc.Amount)
-            - unit.Payments.Where(p => p.PaymentDate < periodStart).Sum(p => p.Amount);
+            account.FeeCharges.Where(fc => fc.DueDate < periodStart).Sum(fc => fc.Amount)
+            - account.Payments.Where(p => p.PaymentDate < periodStart).Sum(p => p.Amount);
 
-        var fees = unit.FeeCharges.Where(fc => fc.DueDate >= periodStart && fc.DueDate <= asOf).ToList();
-        var condoFees = fees.Where(fc => fc.Category == Domain.Enums.ChargeCategory.CondoFee).Sum(fc => fc.Amount);
-        var reserveFund = fees.Where(fc => fc.Category == Domain.Enums.ChargeCategory.ReserveFee).Sum(fc => fc.Amount);
-        var otherCharges = fees.Where(fc => fc.Category == Domain.Enums.ChargeCategory.OtherFee).Sum(fc => fc.Amount);
-        var payments = unit.Payments.Where(p => p.PaymentDate >= periodStart && p.PaymentDate <= asOf).Sum(p => p.Amount);
+        var fees = account.FeeCharges.Where(fc => fc.DueDate >= periodStart && fc.DueDate <= asOf).ToList();
+        var condoFees = fees.Where(fc => fc.Category == ChargeCategory.CondoFee).Sum(fc => fc.Amount);
+        var reserveFund = fees.Where(fc => fc.Category == ChargeCategory.ReserveFee).Sum(fc => fc.Amount);
+        var otherCharges = fees.Where(fc => fc.Category == ChargeCategory.OtherFee).Sum(fc => fc.Amount);
+        var payments = account.Payments.Where(p => p.PaymentDate >= periodStart && p.PaymentDate <= asOf).Sum(p => p.Amount);
         var balance = previousBalance + condoFees + reserveFund + otherCharges - payments;
         var status = balance < 0 ? AccountStatus.Credit : balance > 0 ? AccountStatus.Outstanding : AccountStatus.PaidInFull;
 
         return new LedgerDTO(
-            UnitNumber: unit.UnitNumber,
-            OwnerName: unit.CurrentOwner?.Name ?? "N/A",
+            UnitNumber: account.Unit.UnitNumber,
+            OwnerName: account.OwnerLabel(),
             AccountStatus: status,
             CondoFees: condoFees,
             ReserveFund: reserveFund,
@@ -54,7 +67,7 @@ internal class LedgerMapper : IMapModule
             Payments: payments,
             Balance: balance,
             PreviousBalance: previousBalance,
-            IsActive: unit.IsActive
+            IsActive: account.Unit.IsActive
         );
     }
 }

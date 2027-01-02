@@ -1,3 +1,6 @@
+using CondoScope.Application.Owners.Commands.CreateOwner;
+using CondoScope.Application.Payments.Queries.GetPayments;
+using CondoScope.Application.Units.Queries.GetUnitAccounts;
 using CondoScope.Application.Units;
 using CondoScope.Application.Units.Commands;
 using CondoScope.Application.Units.Queries.GetUnits;
@@ -20,7 +23,9 @@ public partial class Units
 
     private List<UnitDto> units = default!;
 
-    override protected async Task OnInitializedAsync()
+    override protected Task OnInitializedAsync() => LoadUnits();
+
+    private async Task LoadUnits()
     {
         var unitResult = await Mediator.Send(new GetUnitsQuery());
         if (unitResult.ShowErrorsIfFailed(Snackbar))
@@ -108,5 +113,47 @@ public partial class Units
             return;
 
         units.RemoveAll(u => u.UnitId == unitDto.UnitId);
+    }
+
+    private async Task TransferOwnership(UnitDto unitDto)
+    {
+        var accounts = await Mediator.Send(new GetUnitAccountsQuery());
+        if (accounts.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        var seller = accounts.Value.Single(a => a.UnitId == unitDto.UnitId && a.To is null);
+        var parameters = new DialogParameters<AddOwnerDialog>
+        {
+            { x => x.TransferOf, unitDto },
+            { x => x.Seller, seller },
+            { x => x.Model, new AddOwnerFormModel { UnitId = unitDto.UnitId } }
+        };
+
+        var dialog = await DialogService.ShowAsync<AddOwnerDialog>(parameters, new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small });
+        var result = await dialog.Result;
+        if (result is null || result.Canceled || result.Data is not AddOwnerFormModel buyer)
+            return;
+
+        var closing = DateOnly.FromDateTime(buyer.EffectiveDate!.Value);
+        var transfer = await Mediator.Send(new CreateOwnerCommand(buyer.Name, buyer.EmailAddress, buyer.PhoneNumber, unitDto.UnitId, closing));
+        if (transfer.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        await LoadUnits();
+        Snackbar.Add($"Unit {unitDto.UnitNumber} now belongs to {buyer.Name}.", Severity.Success);
+        await WarnAboutLaterPayments(unitDto, closing, seller.OwnerName, buyer.Name);
+    }
+
+    // Money already entered with a date from closing on now counts for the buyer. It may be the seller's post-dated cheque.
+    private async Task WarnAboutLaterPayments(UnitDto unit, DateOnly closing, string seller, string buyer)
+    {
+        var payments = await Mediator.Send(new GetPaymentsQuery());
+        if (payments.ShowErrorsIfFailed(Snackbar))
+            return;
+
+        var count = payments.Value.Count(p => p.Unit.UnitId == unit.UnitId && p.PaymentDate >= closing && p.OwnerId is null);
+        if (count > 0)
+            Snackbar.Add($"{count} payment(s) dated {closing:yyyy-MM-dd} or later now count for {buyer}. If {seller} paid any, edit them on the Payments page.",
+                Severity.Warning, options => options.RequireInteraction = true);
     }
 }

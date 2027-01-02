@@ -21,7 +21,7 @@ public class LedgerMapperTests
 
         // Assert
         Assert.AreEqual(2, fakeMapper.RegisteredSourceTypes.Count);
-        Assert.AreEqual(typeof(Unit), fakeMapper.RegisteredSourceTypes[0]);
+        Assert.AreEqual(typeof(UnitAccount), fakeMapper.RegisteredSourceTypes[0]);
         Assert.AreEqual(typeof(LedgerDTO), fakeMapper.RegisteredDestinationTypes[0]);
     }
 
@@ -65,7 +65,7 @@ public class LedgerMapperTests
     {
         var unit = Unit.Create("101", "Address 1", isActive, "test").Value;
 
-        Assert.AreEqual(isActive, LedgerMapper.ForYear(unit, 2026, new DateOnly(2026, 12, 31)).IsActive);
+        Assert.AreEqual(isActive, LedgerMapper.ForYear(unit.Accounts().Single(), 2026, new DateOnly(2026, 12, 31)).IsActive);
     }
 
     private sealed class FakeMapper : IMapper

@@ -40,7 +40,7 @@ public class GetLedgerQueryHandlerTests
         var mappedDtos = new List<LedgerDTO> { dto1, dto2 };
 
         mapperMock
-            .Setup(m => m.Map<LedgerDTO>((System.Collections.IEnumerable)units))
+            .Setup(m => m.Map<LedgerDTO>(It.IsAny<System.Collections.IEnumerable>()))
             .Returns(mappedDtos);
 
         // Act
@@ -50,7 +50,7 @@ public class GetLedgerQueryHandlerTests
         Assert.IsTrue(result.IsSuccess);
         CollectionAssert.AreEqual(new[] { dto1, dto2 }, result.Value.ToList());
         unitsRepositoryMock.Verify(r => r.GetAllWithDetailsAsync(cancellationToken), Times.Once);
-        mapperMock.Verify(m => m.Map<LedgerDTO>((System.Collections.IEnumerable)units), Times.Once);
+        mapperMock.Verify(m => m.Map<LedgerDTO>(It.IsAny<System.Collections.IEnumerable>()), Times.Once);
     }
 
     [TestMethod]
@@ -66,7 +66,7 @@ public class GetLedgerQueryHandlerTests
             .ReturnsAsync(Result.Ok<IReadOnlyList<Unit>>(units));
 
         mapperMock
-            .Setup(m => m.Map<LedgerDTO>((System.Collections.IEnumerable)units))
+            .Setup(m => m.Map<LedgerDTO>(It.IsAny<System.Collections.IEnumerable>()))
             .Returns(new List<LedgerDTO>());
 
         // Act
@@ -76,7 +76,7 @@ public class GetLedgerQueryHandlerTests
         Assert.IsTrue(result.IsSuccess);
         Assert.AreEqual(0, result.Value.Count());
         unitsRepositoryMock.Verify(r => r.GetAllWithDetailsAsync(cancellationToken), Times.Once);
-        mapperMock.Verify(m => m.Map<LedgerDTO>((System.Collections.IEnumerable)units), Times.Once);
+        mapperMock.Verify(m => m.Map<LedgerDTO>(It.IsAny<System.Collections.IEnumerable>()), Times.Once);
     }
 
     [TestMethod]
@@ -115,7 +115,7 @@ public class GetLedgerQueryHandlerTests
             .ReturnsAsync(Result.Ok<IReadOnlyList<Unit>>(units));
 
         mapperMock
-            .Setup(m => m.Map<LedgerDTO>((System.Collections.IEnumerable)units))
+            .Setup(m => m.Map<LedgerDTO>(It.IsAny<System.Collections.IEnumerable>()))
             .Returns(new List<LedgerDTO>());
 
         // Act

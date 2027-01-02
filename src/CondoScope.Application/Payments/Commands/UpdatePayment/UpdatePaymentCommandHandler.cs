@@ -30,6 +30,7 @@ internal class UpdatePaymentCommandHandler(IPaymentRepository paymentRepository,
         var payment = paymentResult.Value;
         payment.UpdateDetails(request.PaymentDate, unit, request.Amount, request.PaymentMethod,
             request.ReferenceNumber, request.Notes, "System");
+        payment.AssignToOwner(Ulid.TryParse(request.OwnerId ?? string.Empty, out var ownerId) ? ownerId : null);
 
         return await paymentRepository.UpdateAsync(payment, cancellationToken)
             .Map(mapper.Map<PaymentDto>);

@@ -20,6 +20,7 @@
                 <PropertyColumn Property="x => x.CurrentOwnerName" Title="Current Owner" />
                 <TemplateColumn Title="Actions" Sortable="false">
                     <CellTemplate>
+                        <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" Color="Color.Primary" Size="Size.Small" title="Transfer ownership" Disabled="@(context.Item.CurrentOwnerId == string.Empty)" OnClick="@(() => TransferOwnership(context.Item))" />
                         <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => OpenEditDialog(context.Item))" />
                         <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => DeleteUnit(context.Item))" />
                     </CellTemplate>

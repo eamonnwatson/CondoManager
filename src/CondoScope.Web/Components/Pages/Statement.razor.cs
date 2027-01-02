@@ -1,3 +1,4 @@
+using CondoScope.Application.Units.Queries.GetUnitAccounts;
 using CondoScope.Application.Common.Mapping;
 using CondoScope.Application.Ledger;
 using CondoScope.Application.Statement;
@@ -26,6 +27,8 @@ public partial class Statement
     private string selectedUnit = string.Empty;
 
     private StatementDto? statement;
+    private List<UnitAccountDto> owners = [];
+    private string? pickedOwner;
 
     private IReadOnlyList<int> years = [];
     private int selectedYear = DateTime.Today.Year;
@@ -55,7 +58,7 @@ public partial class Statement
 
     private async Task OnUnitChanged()
     {
-        var statementResult = await Mediator.Send(new GetStatementQuery(selectedUnit, selectedYear));
+        var statementResult = await Mediator.Send(new GetStatementQuery(selectedUnit, selectedYear, pickedOwner));
         if (statementResult.ShowErrorsIfFailed(Snackbar))
         {
             // Never leave another unit or year on screen.
@@ -67,12 +70,32 @@ public partial class Statement
 
     }
 
+    private async Task OnUnitSelected()
+    {
+        pickedOwner = null;
+        owners = [];
+        var accounts = await Mediator.Send(new GetUnitAccountsQuery());
+        if (!accounts.ShowErrorsIfFailed(Snackbar))
+            owners = accounts.Value.Where(a => a.UnitId == selectedUnit).ToList();
+
+        await OnUnitChanged();
+    }
+
+    private async Task OnOwnerChanged(string? ownerId)
+    {
+        pickedOwner = ownerId;
+        await OnUnitChanged();
+    }
+
     private async Task PrintStatement()
     {
         if (statement is null)
             return;
 
-        var pdfUrl = NavigationManager.ToAbsoluteUri($"/statement-pdf/{selectedUnit}?year={selectedYear}").ToString();
+        var url = $"/statement-pdf/{selectedUnit}?year={selectedYear}";
+        if (statement.OwnerId is not null)
+            url += $"&owner={statement.OwnerId}";
+        var pdfUrl = NavigationManager.ToAbsoluteUri(url).ToString();
 
         await JsRuntime.InvokeVoidAsync("open", pdfUrl, "_blank");
     }

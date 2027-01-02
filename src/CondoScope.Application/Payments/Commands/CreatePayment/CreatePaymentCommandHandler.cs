@@ -19,7 +19,11 @@ internal class CreatePaymentCommandHandler(IPaymentRepository paymentRepository,
                 reference: request.ReferenceNumber,
                 notes: request.Notes,
                 "System"))
-            .Bind(payment => paymentRepository.AddAsync(payment, cancellationToken))
+            .Bind(payment =>
+            {
+                payment.AssignToOwner(Ulid.TryParse(request.OwnerId ?? string.Empty, out var ownerId) ? ownerId : null);
+                return paymentRepository.AddAsync(payment, cancellationToken);
+            })
             .Map(mapper.Map<PaymentDto>);
 
 }

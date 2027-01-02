@@ -14,13 +14,24 @@
     </MudCardHeader>
     <MudCardContent>
 
-        <MudStack Row="true">
-            <MudSelect @bind-Value="selectedUnit" @bind-Value:after="OnUnitChanged" Label="Select Unit" Variant="Variant.Outlined">
+        <MudStack Row="true" Wrap="Wrap.Wrap">
+            <MudSelect @bind-Value="selectedUnit" @bind-Value:after="OnUnitSelected" Label="Select Unit" Variant="Variant.Outlined">
                 @foreach (var unit in units)
                 {
                     <MudSelectItem T="string" Value="@unit.UnitId">@unit.PickerLabel()</MudSelectItem>
                 }
             </MudSelect>
+            @if (owners.Count > 1)
+            {
+                <div style="flex: 1 1 260px; min-width: 0">
+                <MudSelect T="string" Value="@statement?.OwnerId" ValueChanged="OnOwnerChanged" Label="Owner" Variant="Variant.Outlined">
+                    @foreach (var account in owners)
+                    {
+                        <MudSelectItem T="string" Value="@account.OwnerId">@account.AccountLabel()</MudSelectItem>
+                    }
+                </MudSelect>
+                </div>
+            }
             <YearSelect Year="selectedYear" YearChanged="OnYearChanged" Years="years" />
         </MudStack>
 

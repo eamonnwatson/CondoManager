@@ -178,4 +178,23 @@ public class CreatePaymentCommandHandlerTests
         paymentRepositoryMock.Verify(r => r.AddAsync(It.IsAny<Payment>(), It.IsAny<CancellationToken>()), Times.Once);
         mapperMock.Verify(m => m.Map<PaymentDto>(It.IsAny<object>()), Times.Never);
     }
+
+    [TestMethod]
+    public async Task Handle_WithOwnerId_AssignsThePaymentToThatOwner()
+    {
+        var unit = CreateUnit();
+        var ownerId = Ulid.NewUlid();
+        var command = new CreatePaymentCommand(new DateOnly(2024, 1, 15), unit.Id.ToString(), 100m, PaymentMethod.Cash, null, null, ownerId.ToString());
+        unitsRepositoryMock.Setup(r => r.GetAllWithCurrentOwnerAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Ok<IReadOnlyList<Unit>>([unit]));
+        Payment? saved = null;
+        paymentRepositoryMock.Setup(r => r.AddAsync(It.IsAny<Payment>(), It.IsAny<CancellationToken>()))
+            .Callback<Payment, CancellationToken>((p, _) => saved = p)
+            .ReturnsAsync((Payment p, CancellationToken _) => Result.Ok(p));
+        mapperMock.Setup(m => m.Map<PaymentDto>(It.IsAny<object>())).Returns((PaymentDto)null!);
+
+        await CreateHandler().Handle(command, CancellationToken.None);
+
+        Assert.AreEqual(ownerId, saved!.OwnerId);
+    }
 }

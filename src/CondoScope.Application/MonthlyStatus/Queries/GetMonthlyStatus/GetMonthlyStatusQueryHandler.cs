@@ -10,7 +10,11 @@ internal class GetMonthlyStatusQueryHandler(IUnitsRepository unitsRepository, IM
 {
     public async Task<Result<IEnumerable<OwnerMonthlyStatusDto>>> Handle(GetMonthlyStatusQuery request, CancellationToken cancellationToken) =>
         await unitsRepository.GetAllWithDetailsAsync(cancellationToken)
-            .Map(units => request.Year is { } year
-                ? units.Select(unit => MonthlyStatusMapper.ForYear(unit, year, DateOnly.FromDateTime(DateTime.Today))).ToList()
-                : mapper.Map<OwnerMonthlyStatusDto>(units));
+            .Map(units =>
+            {
+                var accounts = units.SelectMany(u => u.Accounts()).ToList();
+                return request.Year is { } year
+                    ? MonthlyStatusMapper.ForYear(accounts, year, DateOnly.FromDateTime(DateTime.Today))
+                    : mapper.Map<OwnerMonthlyStatusDto>(accounts);
+            });
 }
